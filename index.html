@@ -348,54 +348,66 @@
       updateReadout(); drawOverlay();
     }
 
-    function scanMeasure(lum, w, h, x1, x2, sys, baseMidi, keyMap) {
+        function scanMeasure(lum, w, h, x1, x2, sys, baseMidi, keyMap) {
       const sp = sys.spacing, half = sp / 2, cY = sys.lines[2];
-      const rx = Math.max(3, Math.round(sp * 0.48)), ry = Math.max(2, Math.round(sp * 0.35));
+      const rx = Math.max(3, Math.round(sp * 0.46)), ry = Math.max(2, Math.round(sp * 0.34));
       const cands = [], stepX = Math.max(2, Math.floor(sp * 0.25));
 
-      for (let x = x1 + rx + 2; x <= x2 - rx - 2; x += stepX) {
+      for (let x = x1 + rx + 4; x <= x2 - rx - 4; x += stepX) {
         let bestSc = 0, bestSt = null, hollow = false;
-        for (let step = -10; step <= 12; step++) {
+        for (let step = -7; step <= 8; step++) {
           const cy = Math.round(cY - step * half);
           if (cy - ry < 1 || cy + ry >= h - 1) continue;
           let rDk = 0, rTot = 0, cDk = 0, cTot = 0;
           for (let dy = -ry; dy <= ry; dy++) {
             for (let dx = -rx; dx <= rx; dx++) {
               const nm = (dx*dx)/(rx*rx) + (dy*dy)/(ry*ry);
-              if (nm > 1.05) continue;
-              const dk = lum[(cy+dy)*w + (x+dx)] < 178;
+              if (nm > 1.0) continue;
+              const dk = lum[(cy+dy)*w + (x+dx)] < 155;
               if (nm <= 0.35) { cTot++; if (dk) cDk++; } else { rTot++; if (dk) rDk++; }
             }
           }
           const rR = rTot ? rDk/rTot : 0, cR = cTot ? cDk/cTot : 0;
-          const fill = rR > 0.64 && cR > 0.68, holl = rR > 0.56 && cR < 0.42;
+          const fill = rR > 0.72 && cR > 0.78;
+          const holl = rR > 0.65 && cR < 0.32;
           if (fill || holl) {
             const sc = fill ? rR + cR : rR + (1 - cR) * 0.85;
             if (sc > bestSc) { bestSc = sc; bestSt = step; hollow = holl && !fill; }
           }
         }
-        if (bestSt !== null && bestSc > 1.2) {
+        if (bestSt !== null && bestSc > 1.38) {
           cands.push({ x, step: bestSt, hollow });
-          x += Math.max(4, Math.floor(sp * 0.72));
+          x += Math.max(5, Math.floor(sp * 0.95));
         }
       }
 
       if (!cands.length) return [{ isRest: true, beats: 4, midi: null, xRatio: 0.5 }];
+
       const mw = Math.max(1, x2 - x1), evs = [];
       const offsets = [0,2,4,5,7,9,11];
+
+      // Espacio silencioso inicial antes de la primera nota (evita que suene el margen vacío)
+      if (cands[0].x - x1 > sp * 1.6) {
+        const leadBeats = Math.max(0.25, ((cands[0].x - x1) / mw) * 4);
+        evs.push({ isRest: true, beats: leadBeats, midi: null, xRatio: 0.05 });
+      }
+
       cands.forEach((c, i) => {
-        const prev = i === 0 ? x1 : cands[i-1].x;
-        if (c.x - prev > sp * 3.5) {
-          const rb = Math.min(3.5, Math.max(0.5, Math.round(((c.x - prev)/mw)*8)/2));
-          evs.push({ isRest: true, beats: rb, midi: null, xRatio: Math.max(0.05, (prev-x1)/mw) });
-        }
+        const nextX = i < cands.length - 1 ? cands[i + 1].x : x2;
+        const spanBeats = Math.max(0.25, ((nextX - c.x) / mw) * 4);
         const deg = 6 + c.step, octOff = Math.floor(deg/7), degOct = ((deg%7)+7)%7;
         const midi = (baseMidi - 11) + octOff*12 + offsets[degOct] + (keyMap[degOct]||0) + st.oct*12;
-        evs.push({ isRest: false, beats: c.hollow ? 2 : 0.5, midi, xRatio: Math.min(0.96, Math.max(0.04, (c.x-x1)/mw)) });
+
+        // La nota suena solo su duración real; el espacio sobrante hasta la siguiente nota avanza en silencio
+        const noteBeats = c.hollow ? Math.min(spanBeats, 2.0) : Math.min(spanBeats, 0.75);
+        evs.push({ isRest: false, beats: noteBeats, midi, xRatio: Math.min(0.95, Math.max(0.05, (c.x - x1) / mw)) });
+
+        if (spanBeats - noteBeats > 0.2) {
+          const midRatio = ((c.x + (nextX - c.x) * 0.5) - x1) / mw;
+          evs.push({ isRest: true, beats: spanBeats - noteBeats, midi: null, xRatio: Math.min(0.96, midRatio) });
+        }
       });
-      const sum = evs.reduce((a,b)=>a+b.beats,0);
-      if (sum < 3.75) evs.push({ isRest: true, beats: 4 - sum, midi: null, xRatio: 0.92 });
-      else if (sum > 4.5) evs.forEach(e => e.beats = Math.max(0.25, e.beats * (4 / sum)));
+
       return evs;
     }
 

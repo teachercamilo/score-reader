@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Score Reader v6.1 — ONNX & PWA Offline</title>
+  <title>Score Reader v6.3 — ONNX & PWA Offline</title>
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -50,7 +50,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span>🎼 Score Reader v6.1</span><span class="badge" id="onnxBadge">ONNX PWA Offline</span></div>
+    <div class="brand"><span>🎼 Score Reader v6.3</span><span class="badge" id="onnxBadge">OMR + PWA Offline</span></div>
     <label class="btn btn-primary" for="fileInput">📂 Abrir PDF / Foto / XML / MIDI</label>
     <input type="file" id="fileInput" accept=".pdf,image/*,.xml,.musicxml,.mxl,.mid,.midi" />
     <label class="btn" for="cameraInput">📷 Cámara</label>
@@ -70,8 +70,6 @@
     <button class="btn" id="clearLoopBtn">🔁 Bucle: Todo</button>
     <label class="btn" for="companionInput">🔗 Vincular MIDI/XML</label>
     <input type="file" id="companionInput" accept=".xml,.musicxml,.mxl,.mid,.midi" />
-    <label class="btn" for="onnxModelInput">🧠 Modelo .ONNX</label>
-    <input type="file" id="onnxModelInput" accept=".onnx" />
   </div>
 
   <main id="scoreViewport">
@@ -129,21 +127,6 @@
     };
 
     const st = { mode:'vector', score:null, pdf:null, page:1, pages:1, systems:[], flat:[], playing:false, bpm:108, oct:0, metro:false, loopA:null, loopB:null, mIdx:0, eIdx:0, timer:null, ctx:null, mic:false, wait:false, stream:null, analyser:null, hits:0, misses:0, lastSys:-1 };
-    let worker = null;
-    try {
-      worker = new Worker('./omr-worker.js');
-      worker.onmessage = e => {
-        if (e.data.type === 'MODEL_STATUS') document.getElementById('onnxBadge').textContent = e.data.message;
-        if (e.data.type === 'PAGE_ANALYZED') {
-          st.systems = e.data.result.systems || [];
-          st.flat = [];
-          st.systems.forEach((s,si)=>s.measures.forEach(m=>st.flat.push({...m,si,yTop:s.yTop,yBottom:s.yBottom})));
-          st.mIdx = 0; st.eIdx = 0;
-          document.getElementById('engineStatusChip').textContent = `${e.data.result.engineMode} · ${st.flat.length} compases`;
-          updateReadout(); drawOverlay();
-        }
-      };
-    } catch(e){}
 
     function audio() { if (!st.ctx) st.ctx = new (window.AudioContext||window.webkitAudioContext)(); if (st.ctx.state==='suspended') st.ctx.resume(); }
     function tone(midi, durSec) {
@@ -229,11 +212,6 @@
       const p = await parseFile(e.target.files[0]);
       if (p?.measures?.length) { st.score = p; document.getElementById('engineStatusChip').textContent = `PDF + Pista Exacta (${p.measures.length} comp.)`; }
     };
-    document.getElementById('onnxModelInput').onchange = async e => {
-      if (!e.target.files[0] || !worker) return;
-      const b = await e.target.files[0].arrayBuffer();
-      worker.postMessage({type:'LOAD_ONNX_MODEL',payload:{buffer:b}},[b]);
-    };
 
     async function openFile(file) {
       stop(); const n = file.name.toLowerCase(); st.loopA=st.loopB=null; updateLoopBtn();
@@ -241,7 +219,7 @@
         st.pdf = await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
         st.pages = st.pdf.numPages; st.page = 1; st.mode = 'raster'; st.score = null;
         document.getElementById('docTitle').textContent = file.name.replace(/\.pdf$/i,'');
-        document.getElementById('docSubtitle').textContent = 'Hoja original intacta · Análisis ONNX página por página';
+        document.getElementById('docSubtitle').textContent = 'Hoja original intacta · Análisis OMR página por página';
         document.getElementById('vectorStage').style.display='none'; document.getElementById('rasterStage').style.display='block';
         document.getElementById('pdfPageControls').style.display = st.pages>1?'inline-flex':'none';
         await renderPdf(1);
@@ -254,7 +232,7 @@
         img.onload = () => {
           const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas'), sc = Math.min(2,1600/img.width);
           c.width = o.width = Math.round(img.width*sc); c.height = o.height = Math.round(img.height*sc);
-          c.getContext('2d').drawImage(img,0,0,c.width,c.height); runOmr(c);
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height); analyzeRasterPage(c);
         };
         img.src = URL.createObjectURL(file);
       } else {
@@ -272,18 +250,153 @@
 
     async function renderPdf(num) {
       document.getElementById('pageIndicator').textContent = `${num}/${st.pages}`;
-      document.getElementById('engineStatusChip').textContent = 'Analizando página con ONNX OMR...';
+      document.getElementById('engineStatusChip').textContent = 'Analizando página...';
       const pg = await st.pdf.getPage(num), vp = pg.getViewport({scale:2.0});
       const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas');
       c.width = o.width = Math.floor(vp.width); c.height = o.height = Math.floor(vp.height);
       await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      runOmr(c);
+      analyzeRasterPage(c);
     }
 
-    function runOmr(c) {
-      if (!worker) return;
-      const d = c.getContext('2d').getImageData(0,0,c.width,c.height);
-      worker.postMessage({type:'ANALYZE_PAGE',payload:{width:c.width,height:c.height,rgbaBuffer:d.data.buffer,clef:document.getElementById('clefSelect').value,keySig:+document.getElementById('keySigSelect').value,beatsPerMeasure:4,octaveShift:st.oct}},[d.data.buffer]);
+    /* Motor OMR Calibrado Integrado */
+    function analyzeRasterPage(canvas) {
+      const w = canvas.width, h = canvas.height;
+      const data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const lum = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) lum[p] = (data[i]*77 + data[i+1]*150 + data[i+2]*29) >> 8;
+
+      const xStart = Math.floor(w * 0.04), xEnd = Math.floor(w * 0.96);
+      const lineThreshold = Math.floor((xEnd - xStart) * 0.28);
+      const rawLines = [];
+      let inPeak = false, peakStart = 0;
+
+      for (let y = 1; y < h - 1; y++) {
+        let c = 0, off = y * w;
+        for (let x = xStart; x < xEnd; x++) if (lum[off + x] < 195) c++;
+        if (c >= lineThreshold && !inPeak) { inPeak = true; peakStart = y; }
+        else if (c < lineThreshold && inPeak) {
+          inPeak = false;
+          if (y - peakStart <= Math.max(10, Math.floor(h * 0.01))) rawLines.push((peakStart + y - 1) / 2);
+        }
+      }
+
+      const systems = [];
+      let idx = 0;
+      while (idx + 4 < rawLines.length) {
+        const g = rawLines.slice(idx, idx + 5);
+        const sps = [g[1]-g[0], g[2]-g[1], g[3]-g[2], g[4]-g[3]];
+        const avg = sps.reduce((a,b)=>a+b,0)/4;
+        if (avg >= 5 && avg <= 75 && sps.every(s => Math.abs(s - avg) <= avg * 0.35)) {
+          systems.push({ lines: g, top: g[0], bottom: g[4], spacing: avg });
+          idx += 5;
+        } else idx += 1;
+      }
+
+      const clef = document.getElementById('clefSelect').value;
+      const keySig = +document.getElementById('keySigSelect').value;
+      const clefBaseMidi = clef === 'alto' ? 60 : clef === 'bass' ? 50 : 71;
+      const keyMap = [0,0,0,0,0,0,0];
+      const shOrd = [3,0,4,1,5,2,6], flOrd = [6,2,5,1,4,0,3];
+      if (keySig > 0) for (let i=0;i<keySig;i++) keyMap[shOrd[i]] = 1;
+      else if (keySig < 0) for (let i=0;i<Math.abs(keySig);i++) keyMap[flOrd[i]] = -1;
+
+      st.systems = [];
+      systems.forEach((sys, sysIdx) => {
+        const sp = sys.spacing, staffH = sys.bottom - sys.top;
+        const yTop = Math.max(0, Math.floor(sys.top - sp * 3.8));
+        const yBottom = Math.min(h - 1, Math.floor(sys.bottom + sp * 3.8));
+
+        let leftX = xStart, rightX = xEnd;
+        for (let x = Math.floor(w * 0.02); x < Math.floor(w * 0.45); x++) {
+          let dk = 0; for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) if (lum[y*w+x] < 185) dk++;
+          if (dk >= staffH * 0.5) { leftX = x; break; }
+        }
+        for (let x = Math.floor(w * 0.98); x > Math.floor(w * 0.55); x--) {
+          let dk = 0; for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) if (lum[y*w+x] < 185) dk++;
+          if (dk >= staffH * 0.5) { rightX = x; break; }
+        }
+
+        const musicStartX = Math.min(rightX - 40, Math.floor(leftX + sp * ((sysIdx === 0 ? 6.5 : 3.8) + Math.abs(keySig) * 1.1)));
+        const barXs = [musicStartX], minGap = Math.max(28, Math.floor(sp * 4.0));
+        for (let x = musicStartX + minGap; x < rightX - 10; x++) {
+          let px = 0; for (let y = Math.floor(sys.top + 1); y <= Math.ceil(sys.bottom - 1); y++) if (lum[y*w+x] < 175) px++;
+          if (px >= staffH * 0.85) {
+            let lInk = 0, rInk = 0;
+            for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) {
+              if (lum[y*w+Math.max(0,x-4)] < 175) lInk++;
+              if (lum[y*w+Math.min(w-1,x+4)] < 175) rInk++;
+            }
+            if (lInk < staffH * 0.45 && rInk < staffH * 0.45) { barXs.push(x); x += minGap; }
+          }
+        }
+        barXs.push(rightX);
+
+        const measures = [];
+        for (let m = 0; m < barXs.length - 1; m++) {
+          const m1 = barXs[m] + 4, m2 = barXs[m + 1] - 4;
+          if (m2 - m1 < 14) continue;
+          const events = scanMeasure(lum, w, h, m1, m2, sys, clefBaseMidi, keyMap);
+          measures.push({ x1: barXs[m], x2: barXs[m + 1], events });
+        }
+        st.systems.push({ yTop, yBottom, measures });
+      });
+
+      st.flat = [];
+      st.systems.forEach((s, si) => s.measures.forEach(m => st.flat.push({ ...m, si, yTop: s.yTop, yBottom: s.yBottom })));
+      st.mIdx = 0; st.eIdx = 0;
+      document.getElementById('engineStatusChip').textContent = `OMR Calibrado · ${st.flat.length} compases`;
+      updateReadout(); drawOverlay();
+    }
+
+    function scanMeasure(lum, w, h, x1, x2, sys, baseMidi, keyMap) {
+      const sp = sys.spacing, half = sp / 2, cY = sys.lines[2];
+      const rx = Math.max(3, Math.round(sp * 0.48)), ry = Math.max(2, Math.round(sp * 0.35));
+      const cands = [], stepX = Math.max(2, Math.floor(sp * 0.25));
+
+      for (let x = x1 + rx + 2; x <= x2 - rx - 2; x += stepX) {
+        let bestSc = 0, bestSt = null, hollow = false;
+        for (let step = -10; step <= 12; step++) {
+          const cy = Math.round(cY - step * half);
+          if (cy - ry < 1 || cy + ry >= h - 1) continue;
+          let rDk = 0, rTot = 0, cDk = 0, cTot = 0;
+          for (let dy = -ry; dy <= ry; dy++) {
+            for (let dx = -rx; dx <= rx; dx++) {
+              const nm = (dx*dx)/(rx*rx) + (dy*dy)/(ry*ry);
+              if (nm > 1.05) continue;
+              const dk = lum[(cy+dy)*w + (x+dx)] < 178;
+              if (nm <= 0.35) { cTot++; if (dk) cDk++; } else { rTot++; if (dk) rDk++; }
+            }
+          }
+          const rR = rTot ? rDk/rTot : 0, cR = cTot ? cDk/cTot : 0;
+          const fill = rR > 0.64 && cR > 0.68, holl = rR > 0.56 && cR < 0.42;
+          if (fill || holl) {
+            const sc = fill ? rR + cR : rR + (1 - cR) * 0.85;
+            if (sc > bestSc) { bestSc = sc; bestSt = step; hollow = holl && !fill; }
+          }
+        }
+        if (bestSt !== null && bestSc > 1.2) {
+          cands.push({ x, step: bestSt, hollow });
+          x += Math.max(4, Math.floor(sp * 0.72));
+        }
+      }
+
+      if (!cands.length) return [{ isRest: true, beats: 4, midi: null, xRatio: 0.5 }];
+      const mw = Math.max(1, x2 - x1), evs = [];
+      const offsets = [0,2,4,5,7,9,11];
+      cands.forEach((c, i) => {
+        const prev = i === 0 ? x1 : cands[i-1].x;
+        if (c.x - prev > sp * 3.5) {
+          const rb = Math.min(3.5, Math.max(0.5, Math.round(((c.x - prev)/mw)*8)/2));
+          evs.push({ isRest: true, beats: rb, midi: null, xRatio: Math.max(0.05, (prev-x1)/mw) });
+        }
+        const deg = 6 + c.step, octOff = Math.floor(deg/7), degOct = ((deg%7)+7)%7;
+        const midi = (baseMidi - 11) + octOff*12 + offsets[degOct] + (keyMap[degOct]||0) + st.oct*12;
+        evs.push({ isRest: false, beats: c.hollow ? 2 : 0.5, midi, xRatio: Math.min(0.96, Math.max(0.04, (c.x-x1)/mw)) });
+      });
+      const sum = evs.reduce((a,b)=>a+b.beats,0);
+      if (sum < 3.75) evs.push({ isRest: true, beats: 4 - sum, midi: null, xRatio: 0.92 });
+      else if (sum > 4.5) evs.forEach(e => e.beats = Math.max(0.25, e.beats * (4 / sum)));
+      return evs;
     }
 
     function drawOverlay() {
@@ -418,10 +531,10 @@
     document.getElementById('presetSelect').onchange = e => loadPreset(e.target.value);
     document.querySelectorAll('#octaveGroup button').forEach(b => b.onclick = () => {
       document.querySelectorAll('#octaveGroup button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
-      st.oct = +b.dataset.oct; st.mode==='vector'?renderVector():runOmr(document.getElementById('pageCanvas'));
+      st.oct = +b.dataset.oct; st.mode==='vector'?renderVector():analyzeRasterPage(document.getElementById('pageCanvas'));
     });
-    document.getElementById('clefSelect').onchange = () => { if (st.mode==='raster') runOmr(document.getElementById('pageCanvas')); };
-    document.getElementById('keySigSelect').onchange = () => { if (st.mode==='raster') runOmr(document.getElementById('pageCanvas')); };
+    document.getElementById('clefSelect').onchange = () => { if (st.mode==='raster') analyzeRasterPage(document.getElementById('pageCanvas')); };
+    document.getElementById('keySigSelect').onchange = () => { if (st.mode==='raster') analyzeRasterPage(document.getElementById('pageCanvas')); };
     document.getElementById('prevPageBtn').onclick = () => { if (st.page>1) renderPdf(--st.page); };
     document.getElementById('nextPageBtn').onclick = () => { if (st.page<st.pages) renderPdf(++st.page); };
 

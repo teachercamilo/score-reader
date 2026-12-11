@@ -4,27 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Score Reader v7.0 — SoundFont Acústico & OSMD</title>
+  <title>Score Reader v7.1 — SoundFont Acústico & Conversor OMR</title>
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.8/build/opensheetmusicdisplay.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <style>
-    :root { --bg:#090d16; --bar:#0f172a; --card:#1e293b; --bd:#334155; --txt:#f8fafc; --mut:#94a3b8; --acc:#2563eb; }
+    :root { --bg:#090d16; --bar:#0f172a; --card:#1e293b; --bd:#334155; --txt:#f8fafc; --mut:#94a3b8; --acc:#2563eb; --purple:#7c3aed; }
     * { box-sizing:border-box; margin:0; padding:0; }
     html, body { height:100dvh; width:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
     .topbar, .subbar { background:var(--bar); border-bottom:1px solid var(--bd); padding:7px 12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; z-index:20; }
     .subbar { background:#0b1220; font-size:0.8rem; }
     .brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.95rem; margin-right:auto; }
     .badge { font-size:0.7rem; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
-    .btn, select { background:var(--card); color:var(--txt); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .btn, select { background:var(--card); color:var(--txt); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; text-decoration:none; }
     .btn-primary { background:var(--acc); border-color:#3b82f6; color:#fff; }
+    .btn-magic { background:var(--purple); border-color:#8b5cf6; color:#fff; }
     .btn-active { background:rgba(37,99,235,0.28); border-color:#60a5fa; color:#93c5fd; }
     .pill-group { display:inline-flex; background:var(--card); border:1px solid var(--bd); border-radius:8px; overflow:hidden; }
     .pill-group button { background:transparent; border:none; color:var(--mut); padding:4px 8px; font-size:0.78rem; font-weight:600; cursor:pointer; }
     .pill-group button.active { background:var(--acc); color:#fff; }
     #scoreViewport { flex:1 1 auto; overflow-y:auto; overflow-x:auto; padding:16px 12px 130px; display:flex; flex-direction:column; align-items:center; }
+    .helper-banner { display:none; width:100%; max-width:980px; background:rgba(124,58,237,0.18); border:1px solid #8b5cf6; border-radius:12px; padding:12px 16px; margin-bottom:12px; font-size:0.86rem; line-height:1.45; color:#ede9fe; justify-content:space-between; align-items:center; gap:12px; }
+    .helper-banner.visible { display:flex; flex-wrap:wrap; }
     .sheet-card { background:#fff; color:#0f172a; width:100%; max-width:980px; border-radius:14px; box-shadow:0 20px 45px rgba(0,0,0,0.55); padding:18px; }
     .sheet-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px; }
     .sheet-title { font-size:1.2rem; font-weight:800; }
@@ -53,11 +56,10 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span>🎼 Score Reader v7.0</span><span class="badge" id="sfBadge">SoundFont Acústico Real</span></div>
-    <label class="btn btn-primary" for="fileInput">📂 Abrir MuseScore (.mxl/.xml) / MIDI / PDF</label>
+    <div class="brand"><span>🎼 Score Reader v7.1</span><span class="badge" id="sfBadge">SoundFont Acústico Real</span></div>
+    <label class="btn btn-primary" for="fileInput">📂 Abrir .MXL / .MID / PDF</label>
     <input type="file" id="fileInput" accept=".mxl,.xml,.musicxml,.mid,.midi,.pdf,image/*" />
-    <label class="btn" for="cameraInput">📷 Foto</label>
-    <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+    <button class="btn btn-magic" id="convertPdfBtn" title="Convierte tu PDF automáticamente a .MXL profesional sin editar nada">✨ Convertir PDF a Audio Real</button>
     <select id="presetSelect">
       <option value="himno">🇨🇴 Himno de Antioquia (Flauta)</option>
       <option value="viola">🎻 Estudio en Sol Mayor (Viola)</option>
@@ -85,11 +87,23 @@
       <button class="btn" id="nextPageBtn">Pág ▶</button>
     </div>
     <button class="btn" id="clearLoopBtn">🔁 Bucle: Todo</button>
-    <label class="btn" for="companionInput" title="Sincronizar audio real de .mxl o .mid sobre tu PDF">🔗 Vincular Audio .MXL/.MID al PDF</label>
+    <label class="btn" for="companionInput" title="Sincronizar audio real de .mxl o .mid sobre tu PDF">🔗 Vincular .MXL/.MID al PDF</label>
     <input type="file" id="companionInput" accept=".xml,.musicxml,.mxl,.mid,.midi" />
   </div>
 
   <main id="scoreViewport">
+    <div class="helper-banner" id="convertBanner">
+      <div>
+        <strong>✨ Conversión óptica automática abierta en nueva pestaña:</strong><br/>
+        1. Sube tu PDF en el conversor de MuseScore y descarga el archivo <strong>.mxl</strong> (no necesitas editar ni corregir nada).<br/>
+        2. Haz clic en <strong>Cargar .MXL descargado</strong> aquí al lado para escucharlo con flauta o viola acústica real.
+      </div>
+      <div style="display:flex;gap:8px;">
+        <label class="btn btn-primary" for="fileInput">📥 Cargar .MXL descargado</label>
+        <button class="btn" id="closeConvertBanner">✕</button>
+      </div>
+    </div>
+
     <div class="mic-banner" id="micBanner">
       <div><strong>🎙️ Micrófono:</strong> <span id="micDetectedNote">Esperando sonido de tu instrumento...</span></div>
       <div style="display:flex;align-items:center;gap:8px;">
@@ -97,6 +111,7 @@
         <span id="micScoreStats" style="color:#34d399;font-weight:700;">Aciertos: 0 | Errores: 0</span>
       </div>
     </div>
+
     <article class="sheet-card">
       <div class="sheet-header">
         <div>
@@ -134,7 +149,14 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
     if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    /* Instrumentos Acústicos Reales (General MIDI FluidR3_GM) */
+    document.getElementById('convertPdfBtn').onclick = () => {
+      document.getElementById('convertBanner').classList.add('visible');
+      window.open('https://musescore.com/import', '_blank', 'noopener');
+    };
+    document.getElementById('closeConvertBanner').onclick = () => {
+      document.getElementById('convertBanner').classList.remove('visible');
+    };
+
     const SOUNDFONT_INSTRUMENTS = [
       ['flute', 'Flauta Traversa (Acústica)'],
       ['piccolo', 'Piccolo'],
@@ -212,33 +234,11 @@
     };
 
     const st = {
-      mode: 'vector',
-      score: null,
-      osmd: null,
-      pdf: null,
-      page: 1,
-      pages: 1,
-      rasterMeasures: [],
-      beatProgress: 0,
-      playing: false,
-      bpm: 108,
-      oct: 0,
-      metro: false,
-      loopA: null,
-      loopB: null,
-      mIdx: 0,
-      eIdx: 0,
-      timer: null,
-      ctx: null,
-      sfCache: {},
-      activeSf: null,
-      mic: false,
-      wait: false,
-      stream: null,
-      analyser: null,
-      hits: 0,
-      misses: 0,
-      lastSys: -1
+      mode: 'vector', score: null, osmd: null, pdf: null, page: 1, pages: 1,
+      rasterMeasures: [], beatProgress: 0, playing: false, bpm: 108, oct: 0,
+      metro: false, loopA: null, loopB: null, mIdx: 0, eIdx: 0, timer: null,
+      ctx: null, sfCache: {}, activeSf: null, mic: false, wait: false,
+      stream: null, analyser: null, hits: 0, misses: 0, lastSys: -1
     };
 
     function ensureAudioContext() {
@@ -256,11 +256,7 @@
       if (!window.Soundfont) return null;
       document.getElementById('sfBadge').textContent = 'Descargando muestras reales...';
       try {
-        const player = await Soundfont.instrument(st.ctx, instId, {
-          soundfont: 'FluidR3_GM',
-          format: 'mp3',
-          gain: 2.2
-        });
+        const player = await Soundfont.instrument(st.ctx, instId, { soundfont: 'FluidR3_GM', format: 'mp3', gain: 2.2 });
         st.sfCache[instId] = player;
         st.activeSf = player;
         document.getElementById('sfBadge').textContent = `Audio Real Guardado Offline`;
@@ -280,7 +276,6 @@
         st.activeSf.play(midi, st.ctx.currentTime, { duration: Math.max(0.15, durSec * 0.96), gain: 1.8 });
         return;
       }
-      // Respaldo inmediato mientras termina de descargar la muestra real
       const f = 440 * Math.pow(2, (midi - 69) / 12);
       const t = st.ctx.currentTime, o = st.ctx.createOscillator(), g = st.ctx.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
@@ -303,9 +298,7 @@
     function loadPreset(key) {
       stop();
       const p = PRESETS[key];
-      st.mode = 'vector';
-      st.score = JSON.parse(JSON.stringify(p));
-      st.bpm = p.bpm;
+      st.mode = 'vector'; st.score = JSON.parse(JSON.stringify(p)); st.bpm = p.bpm;
       instSelect.value = p.defaultInst;
       loadSoundFontInstrument(p.defaultInst);
       document.getElementById('bpmVal').textContent = st.bpm;
@@ -316,46 +309,34 @@
       document.getElementById('vectorStage').style.display = 'block';
       document.getElementById('pdfPageControls').style.display = 'none';
       st.loopA = st.loopB = null;
-      updateLoopBtn();
-      renderVector();
-      updateReadout();
+      updateLoopBtn(); renderVector(); updateReadout();
     }
 
     function renderVector() {
-      const box = document.getElementById('vectorStage');
-      box.innerHTML = '';
-      if (!st.score) return;
+      const box = document.getElementById('vectorStage'); box.innerHTML = ''; if (!st.score) return;
       const ms = st.score.measures, ns = 'http://www.w3.org/2000/svg';
       for (let s = 0; s < ms.length; s += 4) {
         const chunk = ms.slice(s, s + 4), svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('viewBox', '0 0 900 130');
-        svg.setAttribute('height', '130');
-        svg.classList.add('vector-system');
+        svg.setAttribute('viewBox', '0 0 900 130'); svg.setAttribute('height', '130'); svg.classList.add('vector-system');
         for (let l = 0; l < 5; l++) {
           const ln = document.createElementNS(ns, 'line'), y = 38 + l * 11;
           ln.setAttribute('x1', '16'); ln.setAttribute('x2', '884'); ln.setAttribute('y1', y); ln.setAttribute('y2', y);
-          ln.setAttribute('stroke', '#334155'); ln.setAttribute('stroke-width', '1.2');
-          svg.appendChild(ln);
+          ln.setAttribute('stroke', '#334155'); ln.setAttribute('stroke-width', '1.2'); svg.appendChild(ln);
         }
         const cl = document.createElementNS(ns, 'text');
         cl.setAttribute('x', '22'); cl.setAttribute('y', '74'); cl.setAttribute('font-size', '42'); cl.setAttribute('fill', '#0f172a');
-        cl.textContent = st.score.clef === 'alto' ? '𝄡' : st.score.clef === 'bass' ? '𝄢' : '𝄞';
-        svg.appendChild(cl);
+        cl.textContent = st.score.clef === 'alto' ? '𝄡' : st.score.clef === 'bass' ? '𝄢' : '𝄞'; svg.appendChild(cl);
 
         const mW = 815 / chunk.length;
         chunk.forEach((m, i) => {
           const gIdx = s + i, x0 = 65 + i * mW, r = document.createElementNS(ns, 'rect');
           r.setAttribute('x', x0); r.setAttribute('y', '20'); r.setAttribute('width', mW); r.setAttribute('height', '86'); r.setAttribute('rx', '6');
           const inL = st.loopA !== null && gIdx >= Math.min(st.loopA, st.loopB ?? st.loopA) && gIdx <= Math.max(st.loopA, st.loopB ?? st.loopA);
-          r.setAttribute('fill', inL ? 'rgba(37,99,235,0.12)' : 'transparent');
-          r.style.cursor = 'pointer';
-          r.onclick = () => toggleLoop(gIdx);
-          svg.appendChild(r);
+          r.setAttribute('fill', inL ? 'rgba(37,99,235,0.12)' : 'transparent'); r.style.cursor = 'pointer'; r.onclick = () => toggleLoop(gIdx); svg.appendChild(r);
 
           const bar = document.createElementNS(ns, 'line');
           bar.setAttribute('x1', x0 + mW); bar.setAttribute('x2', x0 + mW); bar.setAttribute('y1', '38'); bar.setAttribute('y2', '82');
-          bar.setAttribute('stroke', '#0f172a'); bar.setAttribute('stroke-width', '1.5');
-          svg.appendChild(bar);
+          bar.setAttribute('stroke', '#0f172a'); bar.setAttribute('stroke-width', '1.5'); svg.appendChild(bar);
 
           let cb = 0, tb = m.notes.reduce((a, b) => a + b.beats, 0) || 4;
           m.notes.forEach((ev, ei) => {
@@ -363,14 +344,12 @@
             if (cur) {
               const hl = document.createElementNS(ns, 'rect');
               hl.setAttribute('x', nx - 12); hl.setAttribute('y', '22'); hl.setAttribute('width', '24'); hl.setAttribute('height', '82'); hl.setAttribute('rx', '5');
-              hl.setAttribute('fill', 'rgba(37,99,235,0.28)'); hl.setAttribute('stroke', '#2563eb'); hl.setAttribute('stroke-width', '1.5');
-              svg.appendChild(hl);
+              hl.setAttribute('fill', 'rgba(37,99,235,0.28)'); hl.setAttribute('stroke', '#2563eb'); hl.setAttribute('stroke-width', '1.5'); svg.appendChild(hl);
             }
             if (ev.isRest) {
               const rt = document.createElementNS(ns, 'text');
               rt.setAttribute('x', nx - 5); rt.setAttribute('y', '64'); rt.setAttribute('font-size', '22'); rt.setAttribute('fill', cur ? '#1d4ed8' : '#334155');
-              rt.textContent = ev.beats >= 4 ? '𝄻' : ev.beats >= 2 ? '𝄼' : '𝄽';
-              svg.appendChild(rt);
+              rt.textContent = ev.beats >= 4 ? '𝄻' : ev.beats >= 2 ? '𝄼' : '𝄽'; svg.appendChild(rt);
             } else {
               const ref = st.score.clef === 'alto' ? 60 : st.score.clef === 'bass' ? 50 : 71;
               const ny = 60 - (ev.midi + st.oct * 12 - ref) * 3.2;
@@ -378,14 +357,12 @@
               const hd = document.createElementNS(ns, 'ellipse');
               hd.setAttribute('cx', nx); hd.setAttribute('cy', ny); hd.setAttribute('rx', '6.2'); hd.setAttribute('ry', '4.6');
               hd.setAttribute('transform', `rotate(-18 ${nx} ${ny})`);
-              hd.setAttribute('fill', ev.beats >= 2 ? '#fff' : col); hd.setAttribute('stroke', col); hd.setAttribute('stroke-width', '2');
-              svg.appendChild(hd);
+              hd.setAttribute('fill', ev.beats >= 2 ? '#fff' : col); hd.setAttribute('stroke', col); hd.setAttribute('stroke-width', '2'); svg.appendChild(hd);
               if (ev.beats < 4) {
                 const sm = document.createElementNS(ns, 'line'), up = ny >= 60;
                 sm.setAttribute('x1', up ? nx + 5.5 : nx - 5.5); sm.setAttribute('x2', up ? nx + 5.5 : nx - 5.5);
                 sm.setAttribute('y1', ny); sm.setAttribute('y2', up ? ny - 28 : ny + 28);
-                sm.setAttribute('stroke', col); sm.setAttribute('stroke-width', '1.6');
-                svg.appendChild(sm);
+                sm.setAttribute('stroke', col); sm.setAttribute('stroke-width', '1.6'); svg.appendChild(sm);
               }
             }
             cb += ev.beats;
@@ -396,7 +373,6 @@
     }
 
     document.getElementById('fileInput').onchange = e => e.target.files[0] && openFile(e.target.files[0]);
-    document.getElementById('cameraInput').onchange = e => e.target.files[0] && openFile(e.target.files[0]);
     document.getElementById('companionInput').onchange = async e => {
       if (!e.target.files[0]) return;
       const p = await parseStructuredScore(e.target.files[0]);
@@ -409,6 +385,7 @@
 
     async function openFile(file) {
       stop();
+      document.getElementById('convertBanner').classList.remove('visible');
       await loadSoundFontInstrument(instSelect.value);
       const n = file.name.toLowerCase();
       st.loopA = st.loopB = null;
@@ -418,34 +395,18 @@
         st.pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
         st.pages = st.pdf.numPages; st.page = 1; st.mode = 'raster'; st.score = null;
         document.getElementById('docTitle').textContent = file.name.replace(/\.pdf$/i, '');
-        document.getElementById('docSubtitle').textContent = 'Hoja PDF intacta · Seguimiento de compás limpio (o vincula .MXL/.MID para audio)';
+        document.getElementById('docSubtitle').textContent = 'PDF cargado · Pulsa "✨ Convertir PDF a Audio Real" si quieres convertirlo a .MXL';
         document.getElementById('vectorStage').style.display = 'none';
         document.getElementById('osmdContainer').style.display = 'none';
         document.getElementById('rasterStage').style.display = 'block';
         document.getElementById('pdfPageControls').style.display = st.pages > 1 ? 'inline-flex' : 'none';
         await renderPdf(1);
-      } else if (file.type.startsWith('image/')) {
-        st.pdf = null; st.mode = 'raster'; st.score = null;
-        document.getElementById('docTitle').textContent = file.name;
-        document.getElementById('docSubtitle').textContent = 'Imagen original · Seguimiento visual por compás';
-        document.getElementById('vectorStage').style.display = 'none';
-        document.getElementById('osmdContainer').style.display = 'none';
-        document.getElementById('rasterStage').style.display = 'block';
-        document.getElementById('pdfPageControls').style.display = 'none';
-        const img = new Image();
-        img.onload = () => {
-          const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas'), sc = Math.min(2, 1600 / img.width);
-          c.width = o.width = Math.round(img.width * sc); c.height = o.height = Math.round(img.height * sc);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          detectCleanMeasures(c);
-        };
-        img.src = URL.createObjectURL(file);
       } else {
         const parsed = await parseStructuredScore(file);
         if (parsed) {
           st.score = parsed;
           document.getElementById('docTitle').textContent = parsed.title || file.name;
-          document.getElementById('docSubtitle').textContent = `Grabado Profesional MuseScore · ${parsed.measures.length} compases`;
+          document.getElementById('docSubtitle').textContent = `Grabado Profesional · ${parsed.measures.length} compases · Audio Acústico Real`;
           document.getElementById('rasterStage').style.display = 'none';
           document.getElementById('pdfPageControls').style.display = 'none';
 
@@ -456,9 +417,7 @@
             osmdDiv.style.display = 'block';
             osmdDiv.innerHTML = '';
             st.osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdDiv, {
-              autoResize: true,
-              drawTitle: false,
-              followCursor: true
+              autoResize: true, drawTitle: false, followCursor: true
             });
             await st.osmd.load(parsed.rawXml);
             st.osmd.render();
@@ -484,7 +443,6 @@
       detectCleanMeasures(c);
     }
 
-    /* Detector limpio SOLO de líneas de pentagrama y barras de compás (cero notas fantasma) */
     function detectCleanMeasures(canvas) {
       const w = canvas.width, h = canvas.height;
       const data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
@@ -506,15 +464,13 @@
         }
       }
 
-      const systems = [];
-      let idx = 0;
+      const systems = []; let idx = 0;
       while (idx + 4 < rawLines.length) {
         const g = rawLines.slice(idx, idx + 5);
         const sps = [g[1]-g[0], g[2]-g[1], g[3]-g[2], g[4]-g[3]];
         const avg = sps.reduce((a,b)=>a+b,0)/4;
         if (avg >= 5 && avg <= 75 && sps.every(s => Math.abs(s - avg) <= avg * 0.35)) {
-          systems.push({ top: g[0], bottom: g[4], spacing: avg });
-          idx += 5;
+          systems.push({ top: g[0], bottom: g[4], spacing: avg }); idx += 5;
         } else idx += 1;
       }
 
@@ -550,16 +506,13 @@
         barXs.push(rightX);
 
         for (let m = 0; m < barXs.length - 1; m++) {
-          if (barXs[m + 1] - barXs[m] >= 20) {
-            st.rasterMeasures.push({ x1: barXs[m], x2: barXs[m + 1], yTop, yBottom, si });
-          }
+          if (barXs[m + 1] - barXs[m] >= 20) st.rasterMeasures.push({ x1: barXs[m], x2: barXs[m + 1], yTop, yBottom, si });
         }
       });
 
       st.mIdx = 0; st.eIdx = 0; st.beatProgress = 0;
-      document.getElementById('engineStatusChip').textContent = `PDF Listo · ${st.rasterMeasures.length} compases`;
-      updateReadout();
-      drawOverlay();
+      document.getElementById('engineStatusChip').textContent = `PDF · ${st.rasterMeasures.length} compases`;
+      updateReadout(); drawOverlay();
     }
 
     function drawOverlay() {
@@ -569,21 +522,12 @@
 
       st.rasterMeasures.forEach((m, i) => {
         const inL = st.loopA !== null && i >= Math.min(st.loopA, st.loopB ?? st.loopA) && i <= Math.max(st.loopA, st.loopB ?? st.loopA);
-        if (inL) {
-          ctx.fillStyle = 'rgba(37,99,235,0.14)';
-          ctx.fillRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
-        }
+        if (inL) { ctx.fillStyle = 'rgba(37,99,235,0.14)'; ctx.fillRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop); }
         if (i === st.mIdx) {
-          ctx.strokeStyle = 'rgba(37,99,235,0.8)';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
-
-          const mw = m.x2 - m.x1;
-          const beatW = mw / beatsPerM;
+          ctx.strokeStyle = 'rgba(37,99,235,0.8)'; ctx.lineWidth = 3; ctx.strokeRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
+          const mw = m.x2 - m.x1, beatW = mw / beatsPerM;
           const cursorX = m.x1 + Math.min(beatsPerM - 1, st.beatProgress) * beatW;
-          ctx.fillStyle = 'rgba(37,99,235,0.28)';
-          ctx.fillRect(cursorX, m.yTop, beatW, m.yBottom - m.yTop);
-
+          ctx.fillStyle = 'rgba(37,99,235,0.28)'; ctx.fillRect(cursorX, m.yTop, beatW, m.yBottom - m.yTop);
           if (st.playing && st.lastSys !== m.si) {
             st.lastSys = m.si;
             const vp = document.getElementById('scoreViewport');
@@ -603,11 +547,9 @@
     function toggleLoop(idx) {
       if (st.loopA === null || (st.loopA !== null && st.loopB !== null)) { st.loopA = idx; st.loopB = null; }
       else st.loopB = idx;
-      st.mIdx = Math.min(st.loopA, st.loopB ?? st.loopA);
-      st.eIdx = 0; st.beatProgress = 0;
+      st.mIdx = Math.min(st.loopA, st.loopB ?? st.loopA); st.eIdx = 0; st.beatProgress = 0;
       updateLoopBtn(); updateReadout();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
+      if (st.mode === 'vector') renderVector(); else if (st.mode === 'raster') drawOverlay();
     }
 
     function updateLoopBtn() {
@@ -618,10 +560,8 @@
     }
 
     document.getElementById('clearLoopBtn').onclick = () => {
-      st.loopA = st.loopB = null;
-      updateLoopBtn();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
+      st.loopA = st.loopB = null; updateLoopBtn();
+      if (st.mode === 'vector') renderVector(); else if (st.mode === 'raster') drawOverlay();
     };
 
     async function parseStructuredScore(file) {
@@ -684,43 +624,31 @@
       return st.rasterMeasures.length || 1;
     }
 
-    function updateReadout() {
-      document.getElementById('measureReadout').textContent = `${st.mIdx + 1} / ${getTotalMeasures()}`;
-    }
+    function updateReadout() { document.getElementById('measureReadout').textContent = `${st.mIdx + 1} / ${getTotalMeasures()}`; }
 
     function stepPlay() {
       if (!st.playing) return;
       const spb = 60 / st.bpm;
 
-      // Modo PDF sin pista vinculada: avance limpio pulso a pulso con metrónomo y sombreado azul sin notas fantasma
       if (st.mode === 'raster' && !st.score) {
-        const totalM = st.rasterMeasures.length;
-        if (!totalM) return;
+        const totalM = st.rasterMeasures.length; if (!totalM) return;
         const sM = st.loopA !== null ? Math.min(st.loopA, st.loopB ?? st.loopA) : 0;
         const eM = st.loopA !== null ? Math.max(st.loopA, st.loopB ?? st.loopA) : totalM - 1;
         if (st.mIdx < sM || st.mIdx > eM) { st.mIdx = sM; st.beatProgress = 0; }
-
         const beatsPerM = +document.getElementById('timeSigSelect').value || 4;
         playMetronomeClick(st.beatProgress === 0);
-        updateReadout();
-        drawOverlay();
-
+        updateReadout(); drawOverlay();
         st.timer = setTimeout(() => {
           st.beatProgress++;
           if (st.beatProgress >= beatsPerM) {
-            st.beatProgress = 0;
-            st.mIdx++;
-            if (st.mIdx > eM) {
-              if (st.loopA !== null) st.mIdx = sM;
-              else { stop(); return; }
-            }
+            st.beatProgress = 0; st.mIdx++;
+            if (st.mIdx > eM) { if (st.loopA !== null) st.mIdx = sM; else { stop(); return; } }
           }
           stepPlay();
         }, spb * 1000);
         return;
       }
 
-      // Modo Partitura Exacta (Preset, MusicXML o PDF con MIDI/XML vinculado)
       const ms = st.score.measures;
       const sM = st.loopA !== null ? Math.min(st.loopA, st.loopB ?? st.loopA) : 0;
       const eM = st.loopA !== null ? Math.max(st.loopA, st.loopB ?? st.loopA) : ms.length - 1;
@@ -738,20 +666,14 @@
       }
 
       if (st.eIdx === 0) playMetronomeClick(true);
-      if (!ev.isRest && ev.midi != null) {
-        playAcousticNote(ev.midi + st.oct * 12, (ev.beats || 1) * spb);
-      }
-
+      if (!ev.isRest && ev.midi != null) playAcousticNote(ev.midi + st.oct * 12, (ev.beats || 1) * spb);
       if (st.mic && st.wait && !ev.isRest && ev.midi != null) return;
 
       st.timer = setTimeout(() => {
         st.eIdx++;
-        if (st.mode === 'osmd' && st.osmd?.cursor && !ev.isRest) {
-          try { st.osmd.cursor.next(); } catch (e) {}
-        }
+        if (st.mode === 'osmd' && st.osmd?.cursor && !ev.isRest) { try { st.osmd.cursor.next(); } catch (e) {} }
         if (st.eIdx >= cur.length) {
-          st.eIdx = 0;
-          st.mIdx++;
+          st.eIdx = 0; st.mIdx++;
           if (st.mIdx > eM) {
             if (st.loopA !== null) {
               st.mIdx = sM;
@@ -764,30 +686,17 @@
     }
 
     function stop() {
-      st.playing = false;
-      clearTimeout(st.timer);
-      document.getElementById('playPauseBtn').textContent = '▶';
+      st.playing = false; clearTimeout(st.timer); document.getElementById('playPauseBtn').textContent = '▶';
       st.mIdx = st.loopA !== null ? Math.min(st.loopA, st.loopB ?? st.loopA) : 0;
-      st.eIdx = 0;
-      st.beatProgress = 0;
-      st.lastSys = -1;
+      st.eIdx = 0; st.beatProgress = 0; st.lastSys = -1;
       if (st.mode === 'osmd' && st.osmd?.cursor) { try { st.osmd.cursor.reset(); } catch (e) {} }
       updateReadout();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
+      if (st.mode === 'vector') renderVector(); else if (st.mode === 'raster') drawOverlay();
     }
 
     document.getElementById('playPauseBtn').onclick = async () => {
-      if (st.playing) {
-        st.playing = false;
-        clearTimeout(st.timer);
-        document.getElementById('playPauseBtn').textContent = '▶';
-      } else {
-        await loadSoundFontInstrument(instSelect.value);
-        st.playing = true;
-        document.getElementById('playPauseBtn').textContent = '⏸';
-        stepPlay();
-      }
+      if (st.playing) { st.playing = false; clearTimeout(st.timer); document.getElementById('playPauseBtn').textContent = '▶'; }
+      else { await loadSoundFontInstrument(instSelect.value); st.playing = true; document.getElementById('playPauseBtn').textContent = '⏸'; stepPlay(); }
     };
     document.getElementById('stopBtn').onclick = stop;
     document.getElementById('metroBtn').onclick = e => { st.metro = !st.metro; e.currentTarget.classList.toggle('active', st.metro); };
@@ -795,10 +704,8 @@
     document.getElementById('bpmUp').onclick = () => { st.bpm = Math.min(240, st.bpm + 4); document.getElementById('bpmVal').textContent = st.bpm; };
     document.getElementById('presetSelect').onchange = e => loadPreset(e.target.value);
     document.querySelectorAll('#octaveGroup button').forEach(b => b.onclick = () => {
-      document.querySelectorAll('#octaveGroup button').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      st.oct = +b.dataset.oct;
-      if (st.mode === 'vector') renderVector();
+      document.querySelectorAll('#octaveGroup button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      st.oct = +b.dataset.oct; if (st.mode === 'vector') renderVector();
     });
     document.getElementById('prevPageBtn').onclick = () => { if (st.page > 1) renderPdf(--st.page); };
     document.getElementById('nextPageBtn').onclick = () => { if (st.page < st.pages) renderPdf(++st.page); };
@@ -807,24 +714,18 @@
       const btn = document.getElementById('micBtn'), ban = document.getElementById('micBanner');
       if (st.mic) { st.mic = false; st.stream?.getTracks().forEach(t => t.stop()); btn.classList.remove('mic-on'); ban.classList.remove('visible'); return; }
       try {
-        ensureAudioContext();
-        st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        st.analyser = st.ctx.createAnalyser();
-        st.analyser.fftSize = 2048;
+        ensureAudioContext(); st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        st.analyser = st.ctx.createAnalyser(); st.analyser.fftSize = 2048;
         st.ctx.createMediaStreamSource(st.stream).connect(st.analyser);
-        st.mic = true; st.hits = st.misses = 0;
-        btn.classList.add('mic-on'); ban.classList.add('visible');
-        micLoop();
+        st.mic = true; st.hits = st.misses = 0; btn.classList.add('mic-on'); ban.classList.add('visible'); micLoop();
       } catch (e) { alert('Activa el permiso de micrófono en Chrome.'); }
     };
     document.getElementById('micModeToggle').onclick = e => { st.wait = !st.wait; e.currentTarget.textContent = st.wait ? 'Modo: Espera' : 'Modo: Evaluación'; };
 
     function micLoop() {
       if (!st.mic || !st.analyser) return;
-      const b = new Float32Array(st.analyser.fftSize);
-      st.analyser.getFloatTimeDomainData(b);
-      let rms = 0; for (let i = 0; i < b.length; i++) rms += b[i] * b[i];
-      rms = Math.sqrt(rms / b.length);
+      const b = new Float32Array(st.analyser.fftSize); st.analyser.getFloatTimeDomainData(b);
+      let rms = 0; for (let i = 0; i < b.length; i++) rms += b[i] * b[i]; rms = Math.sqrt(rms / b.length);
       if (rms >= 0.015) {
         let off = -1, best = 0, minP = Math.floor(st.ctx.sampleRate / 2000), maxP = Math.floor(st.ctx.sampleRate / 65);
         for (let o = minP; o <= maxP; o++) {
@@ -841,11 +742,7 @@
               const tgt = ev.midi + st.oct * 12;
               if ((m % 12) === (tgt % 12)) {
                 ev.st = 'hit'; st.hits++;
-                if (st.wait) {
-                  st.eIdx++;
-                  if (st.eIdx >= ms[st.mIdx].notes.length) { st.eIdx = 0; st.mIdx = (st.mIdx + 1) % ms.length; }
-                  stepPlay();
-                }
+                if (st.wait) { st.eIdx++; if (st.eIdx >= ms[st.mIdx].notes.length) { st.eIdx = 0; st.mIdx = (st.mIdx + 1) % ms.length; } stepPlay(); }
               } else { ev.st = 'miss'; st.misses++; }
               document.getElementById('micScoreStats').textContent = `Aciertos: ${st.hits} | Errores: ${st.misses}`;
             }

@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Score Reader v6.0 — ONNX & PWA Offline</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-bar: #0f172a;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-glow: rgba(37, 99, 235, 0.35);
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-right: auto;
+    }
+    .badge-onnx {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: #60a5fa; }
+    .btn-primary { background: var(--accent); border-color: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-active { background: rgba(37, 99, 235, 0.25); border-color: #60a5fa; color: #93c5fd; }
+    select.control-select {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      max-width: 175px;
+    }
+    .subbar {
+      background: #0b1220;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      z-index: 19;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .pill-group button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-group button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    #scoreViewport {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 16px 12px 130px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-behavior: smooth;
+    }
+    .sheet-card {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 980px;
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      padding: 18px;
+      position: relative;
+    }
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .sheet-title { font-size: 1.2rem; font-weight: 800; color: #0f172a; }
+    .sheet-sub { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+    .status-chip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .raster-stage {
+      position: relative;
+      width: 100%;
+      display: none;
+    }
+    .raster-stage canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+    #overlayCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    #vectorStage {
+      width: 100%;
+    }
+    .vector-system {
+      width: 100%;
+      margin-bottom: 14px;
+      display: block;
+    }
+    .mic-banner {
+      display: none;
+      width: 100%;
+      max-width: 980px;
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+    .mic-banner.visible { display: flex; flex-wrap: wrap; }
+    .transport-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      z-index: 30;
+      max-width: 96vw;
+    }
+    .readout-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 4px 10px;
+      text-align: center;
+      min-width: 68px;
+    }
+    .readout-label { font-size: 0.62rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .readout-val { font-size: 0.92rem; font-weight: 800; color: #f8fafc; }
+    .play-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .play-btn:hover { background: #1d4ed8; }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+    }
+    .icon-btn.active { background: rgba(37, 99, 235, 0.3); border-color: #60a5fa; color: #93c5fd; }
+    .icon-btn.mic-on { background: rgba(239, 68, 68, 0.25); border-color: #f87171; color: #fca5a5; }
+    .tempo-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 4px 8px;
+    }
+    .tempo-ctrl button {
+      background: transparent;
+      border: none;
+      color: #93c5fd;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>🎼 Score Reader v6.0</span>
+      <span class="badge-onnx" id="onnxBadge">ONNX PWA Offline</span>
+    </div>
+
+    <label class="btn btn-primary" for="fileInput">📂 Abrir PDF / Foto / XML / MIDI</label>
+    <input type="file" id="fileInput" accept=".pdf,image/*,.xml,.musicxml,.mxl,.mid,.midi" />
+
+    <label class="btn" for="cameraInput">📷 Cámara</label>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+
+    <select id="presetSelect" class="control-select" title="Repertorio de prueba">
+      <option value="himno">🇨🇴 Himno de Antioquia (Flauta)</option>
+      <option value="viola">🎻 Estudio en Sol Mayor (Viola)</option>
+    </select>
+
+    <select id="instrumentSelect" class="control-select" title="32 Instrumentos"></select>
+  </header>
+
+  <div class="subbar">
+    <span>Clave OMR:</span>
+    <select id="clefSelect" class="control-select">
+      <option value="treble">Clave de Sol (Flauta/Violín)</option>
+      <option value="alto">Clave de Do 3ª (Viola)</option>
+      <option value="bass">Clave de Fa (Chelo/Bajo)</option>
+    </select>
+
+    <span>Armadura:</span>
+    <select id="keySigSelect" class="control-select">
+      <option value="0">Do Maj / La min (0)</option>
+      <option value="1">Sol Maj / Mi min (1♯)</option>
+      <option value="2">Re Maj / Si min (2♯)</option>
+      <option value="3">La Maj / Fa♯ min (3♯)</option>
+      <option value="-1">Fa Maj / Re min (1♭)</option>
+      <option value="-2">Si♭ Maj / Sol min (2♭)</option>
+    </select>
+
+    <span>Octava:</span>
+    <div class="pill-group" id="octaveGroup">
+      <button data-oct="-1">-1 Oct</button>
+      <button data-oct="0" class="active">0</button>
+      <button data-oct="1">+1 Oct</button>
+    </div>
+
+    <div id="pdfPageControls" style="display:none; align-items:center; gap:6px;">
+      <button class="btn" id="prevPageBtn">◀ Pág</button>
+      <span id="pageIndicator">1 / 1</span>
+      <button class="btn" id="nextPageBtn">Pág ▶</button>
+    </div>
+
+    <button class="btn" id="clearLoopBtn" title="Limpiar Bucle A-B">🔁 Bucle: Todo</button>
+
+    <label class="btn" for="companionInput" title="Vincular archivo .mid o .musicxml a tu PDF">🔗 Vincular MIDI/XML</label>
+    <input type="file" id="companionInput" accept=".xml,.musicxml,.mxl,.mid,.midi" />
+
+    <label class="btn" for="onnxModelInput" title="Cargar archivo de pesos neuronales .onnx">🧠 Modelo .ONNX</label>
+    <input type="file" id="onnxModelInput" accept=".onnx" />
+  </div>
+
+  <main id="scoreViewport">
+    <div class="mic-banner" id="micBanner">
+      <div>
+        <strong>🎙️ Escucha Activa:</strong> <span id="micDetectedNote">Esperando sonido de tu instrumento...</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn btn-active" id="micModeToggle">Modo: Evaluación</button>
+        <span id="micScoreStats" style="color:#34d399; font-weight:700;">Aciertos: 0 | Errores: 0</span>
+      </div>
+    </div>
+
+    <article class="sheet-card">
+      <div class="sheet-header">
+        <div>
+          <div class="sheet-title" id="docTitle">Himno de Antioquia (Coro)</div>
+          <div class="sheet-sub" id="docSubtitle">Flauta Traversa · Tesitura Real · Toca un compás para Bucle A–B</div>
+        </div>
+        <div class="status-chip" id="engineStatusChip">Listo · 100 % Offline</div>
+      </div>
+
+      <div class="raster-stage" id="rasterStage">
+        <canvas id="pageCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+
+      <div id="vectorStage"></div>
+    </article>
+  </main>
+
+  <footer class="transport-dock">
+    <div class="readout-box">
+      <div class="readout-label">Compás</div>
+      <div class="readout-val" id="measureReadout">1 / 8</div>
+    </div>
+
+    <button class="icon-btn" id="metroBtn" title="Metrónomo">⏱️</button>
+    <button class="icon-btn" id="micBtn" title="Evaluación por Micrófono">🎙️</button>
+    <button class="icon-btn" id="stopBtn" title="Detener y volver al inicio">⏹️</button>
+    <button class="play-btn" id="playPauseBtn" title="Reproducir / Pausar">▶</button>
+
+    <div class="tempo-ctrl">
+      <button id="bpmDown">−</button>
+      <div style="text-align:center; min-width:44px;">
+        <div class="readout-val" id="bpmVal">108</div>
+        <div class="readout-label">BPM</div>
+      </div>
+      <button id="bpmUp">+</button>
+    </div>
+  </footer>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const INSTRUMENTS = [
+      { id: 'flute', name: 'Flauta Traversa', wave: 'sine', harm: 0.18, attack: 0.04, release: 0.12 },
+      { id: 'piccolo', name: 'Piccolo (Octava Alta)', wave: 'sine', harm: 0.12, attack: 0.03, release: 0.1, oct: 1 },
+      { id: 'oboe', name: 'Oboe', wave: 'sawtooth', harm: 0.35, attack: 0.05, release: 0.12 },
+      { id: 'clarinet', name: 'Clarinete en Si♭', wave: 'square', harm: 0.2, attack: 0.04, release: 0.12 },
+      { id: 'bassoon', name: 'Fagot', wave: 'sawtooth', harm: 0.25, attack: 0.06, release: 0.15 },
+      { id: 'alto_sax', name: 'Saxofón Alto', wave: 'sawtooth', harm: 0.32, attack: 0.04, release: 0.14 },
+      { id: 'tenor_sax', name: 'Saxofón Tenor', wave: 'sawtooth', harm: 0.28, attack: 0.05, release: 0.15 },
+      { id: 'trumpet', name: 'Trompeta', wave: 'sawtooth', harm: 0.45, attack: 0.03, release: 0.1 },
+      { id: 'french_horn', name: 'Corno Francés', wave: 'triangle', harm: 0.3, attack: 0.06, release: 0.18 },
+      { id: 'trombone', name: 'Trombón', wave: 'sawtooth', harm: 0.38, attack: 0.05, release: 0.16 },
+      { id: 'tuba', name: 'Tuba', wave: 'triangle', harm: 0.25, attack: 0.07, release: 0.2 },
+      { id: 'viola', name: 'Viola', wave: 'sawtooth', harm: 0.26, attack: 0.07, release: 0.2 },
+      { id: 'violin', name: 'Violín', wave: 'sawtooth', harm: 0.3, attack: 0.06, release: 0.18 },
+      { id: 'cello', name: 'Violonchelo', wave: 'sawtooth', harm: 0.24, attack: 0.08, release: 0.22 },
+      { id: 'contrabass', name: 'Contrabajo', wave: 'triangle', harm: 0.2, attack: 0.09, release: 0.25 },
+      { id: 'grand_piano', name: 'Piano de Cola', wave: 'triangle', harm: 0.35, attack: 0.01, release: 0.45 },
+      { id: 'elec_piano', name: 'Piano Eléctrico', wave: 'sine', harm: 0.25, attack: 0.01, release: 0.4 },
+      { id: 'harpsichord', name: 'Clavecín', wave: 'sawtooth', harm: 0.45, attack: 0.005, release: 0.3 },
+      { id: 'church_organ', name: 'Órgano de Tubos', wave: 'square', harm: 0.3, attack: 0.04, release: 0.25 },
+      { id: 'accordion', name: 'Acordeón', wave: 'sawtooth', harm: 0.35, attack: 0.04, release: 0.15 },
+      { id: 'acoustic_guitar', name: 'Guitarra Acústica', wave: 'triangle', harm: 0.3, attack: 0.01, release: 0.4 },
+      { id: 'electric_guitar', name: 'Guitarra Eléctrica', wave: 'sawtooth', harm: 0.4, attack: 0.015, release: 0.35 },
+      { id: 'bass_guitar', name: 'Bajo Eléctrico', wave: 'triangle', harm: 0.22, attack: 0.015, release: 0.3 },
+      { id: 'harp', name: 'Arpa de Concierto', wave: 'sine', harm: 0.2, attack: 0.01, release: 0.55 },
+      { id: 'marimba', name: 'Marimba', wave: 'sine', harm: 0.15, attack: 0.005, release: 0.28 },
+      { id: 'vibraphone', name: 'Vibráfono', wave: 'sine', harm: 0.22, attack: 0.01, release: 0.5 },
+      { id: 'xylophone', name: 'Xilófono', wave: 'triangle', harm: 0.25, attack: 0.004, release: 0.18 },
+      { id: 'celesta', name: 'Celesta', wave: 'sine', harm: 0.28, attack: 0.008, release: 0.4 },
+      { id: 'pan_flute', name: 'Flauta de Pan', wave: 'sine', harm: 0.2, attack: 0.05, release: 0.15 },
+      { id: 'recorder', name: 'Flauta Dulce', wave: 'sine', harm: 0.1, attack: 0.03, release: 0.1 },
+      { id: 'choir_aahs', name: 'Coro Vocal', wave: 'triangle', harm: 0.25, attack: 0.12, release: 0.3 },
+      { id: 'synth_lead', name: 'Sintetizador Estudio', wave: 'square', harm: 0.25, attack: 0.02, release: 0.2 }
+    ];
+
+    const instSelect = document.getElementById('instrumentSelect');
+    INSTRUMENTS.forEach((inst) => {
+      const opt = document.createElement('option');
+      opt.value = inst.id;
+      opt.textContent = inst.name;
+      instSelect.appendChild(opt);
+    });
+
+    const PRESETS = {
+      himno: {
+        title: 'Himno de Antioquia (Coro)',
+        subtitle: 'Flauta Traversa · Tesitura Real · Gonzalo Vidal',
+        bpm: 108,
+        clef: 'treble',
+        measures: [
+          { notes: [{ midi: 79, beats: 1.5 }, { midi: 76, beats: 0.5 }, { midi: 72, beats: 1 }, { midi: 79, beats: 1 }] },
+          { notes: [{ midi: 81, beats: 2 }, { midi: 79, beats: 2 }] },
+          { notes: [{ midi: 77, beats: 1.5 }, { midi: 74, beats: 0.5 }, { midi: 71, beats: 1 }, { midi: 77, beats: 1 }] },
+          { notes: [{ midi: 76, beats: 3 }, { isRest: true, beats: 1 }] },
+          { notes: [{ midi: 79, beats: 1.5 }, { midi: 76, beats: 0.5 }, { midi: 72, beats: 1 }, { midi: 84, beats: 1 }] },
+          { notes: [{ midi: 83, beats: 2 }, { midi: 81, beats: 2 }] },
+          { notes: [{ midi: 79, beats: 1.5 }, { midi: 77, beats: 0.5 }, { midi: 74, beats: 1 }, { midi: 71, beats: 1 }] },
+          { notes: [{ midi: 72, beats: 4 }] }
+        ]
+      },
+      viola: {
+        title: 'Estudio en Sol Mayor — Viola',
+        subtitle: 'Clave de Do en 3ª · Cuerdas al Aire y Primera Posición',
+        bpm: 92,
+        clef: 'alto',
+        measures: [
+          { notes: [{ midi: 55, beats: 1 }, { midi: 59, beats: 1 }, { midi: 62, beats: 1 }, { midi: 67, beats: 1 }] },
+          { notes: [{ midi: 66, beats: 1 }, { midi: 62, beats: 1 }, { midi: 59, beats: 1 }, { midi: 55, beats: 1 }] },
+          { notes: [{ midi: 57, beats: 1 }, { midi: 60, beats: 1 }, { midi: 64, beats: 1 }, { midi: 69, beats: 1 }] },
+          { notes: [{ midi: 67, beats: 3 }, { isRest: true, beats: 1 }] }
+        ]
+      }
+    };
+
+    const state = {
+      mode: 'vector',
+      score: null,
+      pdfDoc: null,
+      pdfPageNum: 1,
+      pdfTotalPages: 1,
+      rasterSystems: [],
+      flatRasterMeasures: [],
+      isPlaying: false,
+      bpm: 108,
+      octaveShift: 0,
+      metronome: false,
+      loopA: null,
+      loopB: null,
+      currentMeasureIdx: 0,
+      currentEventIdx: 0,
+      playTimer: null,
+      audioCtx: null,
+      micActive: false,
+      micWaitMode: false,
+      micStream: null,
+      micAnalyser: null,
+      micHits: 0,
+      micMisses: 0,
+      lastSystemScrolled: -1
+    };
+
+    let omrWorker = null;
+    try {
+      omrWorker = new Worker('./omr-worker.js');
+      omrWorker.onmessage = (e) => {
+        const { type, result, message } = e.data;
+        if (type === 'MODEL_STATUS') {
+          document.getElementById('onnxBadge').textContent = message;
+        } else if (type === 'PAGE_ANALYZED') {
+          state.rasterSystems = result.systems || [];
+          flattenRasterMeasures();
+          document.getElementById('engineStatusChip').textContent =
+            `${result.engineMode} · ${state.flatRasterMeasures.length} compases`;
+          updateMeasureReadout();
+          drawRasterOverlay();
+        }
+      };
+    } catch (err) {
+      document.getElementById('onnxBadge').textContent = 'Modo Local Directo';
+    }
+
+    function ensureAudio() {
+      if (!state.audioCtx) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+    }
+
+    function playNoteSound(midi, durationSec) {
+      if (midi === null || midi === undefined) return;
+      ensureAudio();
+      const inst = INSTRUMENTS.find((i) => i.id === instSelect.value) || INSTRUMENTS[0];
+      const finalMidi = midi + (inst.oct ? inst.oct * 12 : 0);
+      const freq = 440 * Math.pow(2, (finalMidi - 69) / 12);
+
+      const now = state.audioCtx.currentTime;
+      const osc1 = state.audioCtx.createOscillator();
+      const osc2 = state.audioCtx.createOscillator();
+      const gain = state.audioCtx.createGain();
+      const filter = state.audioCtx.createBiquadFilter();
+
+      osc1.type = inst.wave;
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const harmGain = state.audioCtx.createGain();
+      harmGain.gain.setValueAtTime(inst.harm * 0.25, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(6500, freq * 5), now);
+
+      const dur = Math.max(0.12, durationSec * 0.92);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + inst.attack);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur + inst.release);
+
+      osc1.connect(filter);
+      osc2.connect(harmGain);
+      harmGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(state.audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + dur + inst.release + 0.02);
+      osc2.stop(now + dur + inst.release + 0.02);
+    }
+
+    function playClick(accent = false) {
+      if (!state.metronome) return;
+      ensureAudio();
+      const now = state.audioCtx.currentTime;
+      const osc = state.audioCtx.createOscillator();
+      const g = state.audioCtx.createGain();
+      osc.frequency.setValueAtTime(accent ? 1200 : 850, now);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(g);
+      g.connect(state.audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    function loadPreset(key) {
+      stopPlayback();
+      const p = PRESETS[key];
+      state.mode = 'vector';
+      state.score = JSON.parse(JSON.stringify(p));
+      state.bpm = p.bpm;
+      document.getElementById('bpmVal').textContent = state.bpm;
+      document.getElementById('docTitle').textContent = p.title;
+      document.getElementById('docSubtitle').textContent = p.subtitle;
+      document.getElementById('clefSelect').value = p.clef;
+      document.getElementById('rasterStage').style.display = 'none';
+      document.getElementById('vectorStage').style.display = 'block';
+      document.getElementById('pdfPageControls').style.display = 'none';
+      state.loopA = null;
+      state.loopB = null;
+      updateLoopButton();
+      renderVectorScore();
+      updateMeasureReadout();
+    }
+
+    function renderVectorScore() {
+      const container = document.getElementById('vectorStage');
+      container.innerHTML = '';
+      if (!state.score) return;
+
+      const measures = state.score.measures;
+      const perSystem = 4;
+      for (let s = 0; s < measures.length; s += perSystem) {
+        const chunk = measures.slice(s, s + perSystem);
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 900 130');
+        svg.classList.add('vector-system');
+        svg.dataset.sysIndex = Math.floor(s / perSystem);
+
+        for (let l = 0; l < 5; l++) {
+          const line = document.createElementNS(svgNS, 'line');
+          const y = 38 + l * 11;
+          line.setAttribute('x1', '16');
+          line.setAttribute('x2', '884');
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', '#334155');
+          line.setAttribute('stroke-width', '1.2');
+          svg.appendChild(line);
+        }
+
+        const clefTxt = document.createElementNS(svgNS, 'text');
+        clefTxt.setAttribute('x', '22');
+        clefTxt.setAttribute('y', '74');
+        clefTxt.setAttribute('font-size', '42');
+        clefTxt.setAttribute('fill', '#0f172a');
+        clefTxt.textContent = state.score.clef === 'alto' ? '𝄡' : state.score.clef === 'bass' ? '𝄢' : '𝄞';
+        svg.appendChild(clefTxt);
+
+        const usableW = 815;
+        const mW = usableW / chunk.length;
+
+        chunk.forEach((m, idxInSys) => {
+          const mGlobalIdx = s + idxInSys;
+          const x0 = 65 + idxInSys * mW;
+
+          const rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('x', x0);
+          rect.setAttribute('y', '20');
+          rect.setAttribute('width', mW);
+          rect.setAttribute('height', '86');
+          rect.setAttribute('rx', '6');
+          const inLoop =
+            state.loopA !== null &&
+            mGlobalIdx >= Math.min(state.loopA, state.loopB ?? state.loopA) &&
+            mGlobalIdx <= Math.max(state.loopA, state.loopB ?? state.loopA);
+          rect.setAttribute('fill', inLoop ? 'rgba(37, 99, 235, 0.11)' : 'transparent');
+          rect.style.cursor = 'pointer';
+          rect.addEventListener('click', () => handleMeasureClick(mGlobalIdx));
+          svg.appendChild(rect);
+
+          const bar = document.createElementNS(svgNS, 'line');
+          bar.setAttribute('x1', x0 + mW);
+          bar.setAttribute('x2', x0 + mW);
+          bar.setAttribute('y1', '38');
+          bar.setAttribute('y2', '82');
+          bar.setAttribute('stroke', '#0f172a');
+          bar.setAttribute('stroke-width', '1.5');
+          svg.appendChild(bar);
+
+          let cursorBeat = 0;
+          const totalB = m.notes.reduce((a, b) => a + b.beats, 0) || 4;
+          m.notes.forEach((ev, evIdx) => {
+            const nx = x0 + 18 + (cursorBeat / totalB) * (mW - 32);
+            const isCurrent =
+              state.currentMeasureIdx === mGlobalIdx && state.currentEventIdx === evIdx;
+
+            if (isCurrent) {
+              const hl = document.createElementNS(svgNS, 'rect');
+              hl.setAttribute('x', nx - 12);
+              hl.setAttribute('y', '22');
+              hl.setAttribute('width', '24');
+              hl.setAttribute('height', '82');
+              hl.setAttribute('rx', '5');
+              hl.setAttribute('fill', 'rgba(37, 99, 235, 0.28)');
+              hl.setAttribute('stroke', '#2563eb');
+              hl.setAttribute('stroke-width', '1.5');
+              svg.appendChild(hl);
+            }
+
+            if (ev.isRest) {
+              const rTxt = document.createElementNS(svgNS, 'text');
+              rTxt.setAttribute('x', nx - 5);
+              rTxt.setAttribute('y', '64');
+              rTxt.setAttribute('font-size', '22');
+              rTxt.setAttribute('fill', isCurrent ? '#1d4ed8' : '#334155');
+              rTxt.textContent = ev.beats >= 4 ? '𝄻' : ev.beats >= 2 ? '𝄼' : '𝄽';
+              svg.appendChild(rTxt);
+            } else {
+              const shiftedMidi = ev.midi + state.octaveShift * 12;
+              const baseRef = state.score.clef === 'alto' ? 60 : state.score.clef === 'bass' ? 50 : 71;
+              const semitoneDiff = shiftedMidi - baseRef;
+              const ny = 60 - semitoneDiff * 3.2;
+
+              const head = document.createElementNS(svgNS, 'ellipse');
+              head.setAttribute('cx', nx);
+              head.setAttribute('cy', ny);
+              head.setAttribute('rx', '6.2');
+              head.setAttribute('ry', '4.6');
+              head.setAttribute('transform', `rotate(-18 ${nx} ${ny})`);
+              const color =
+                ev.evalStatus === 'hit'
+                  ? '#10b981'
+                  : ev.evalStatus === 'miss'
+                  ? '#ef4444'
+                  : isCurrent
+                  ? '#1d4ed8'
+                  : '#0f172a';
+              head.setAttribute('fill', ev.beats >= 2 ? '#ffffff' : color);
+              head.setAttribute('stroke', color);
+              head.setAttribute('stroke-width', '2');
+              svg.appendChild(head);
+
+              if (ev.beats < 4) {
+                const stem = document.createElementNS(svgNS, 'line');
+                const stemUp = ny >= 60;
+                stem.setAttribute('x1', stemUp ? nx + 5.5 : nx - 5.5);
+                stem.setAttribute('x2', stemUp ? nx + 5.5 : nx - 5.5);
+                stem.setAttribute('y1', ny);
+                stem.setAttribute('y2', stemUp ? ny - 28 : ny + 28);
+                stem.setAttribute('stroke', color);
+                stem.setAttribute('stroke-width', '1.6');
+                svg.appendChild(stem);
+              }
+            }
+            cursorBeat += ev.beats;
+          });
+        });
+
+        container.appendChild(svg);
+      }
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) handleOpenFile(e.target.files[0]);
+    });
+    document.getElementById('cameraInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) handleOpenFile(e.target.files[0]);
+    });
+    document.getElementById('companionInput').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      const parsed = await parseStructuredFile(e.target.files[0]);
+      if (parsed && parsed.measures.length > 0) {
+        state.score = parsed;
+        document.getElementById('engineStatusChip').textContent =
+          `PDF + Pista Exacta (${parsed.measures.length} compases)`;
+      }
+    });
+    document.getElementById('onnxModelInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !omrWorker) return;
+      const buf = await file.arrayBuffer();
+      omrWorker.postMessage({ type: 'LOAD_ONNX_MODEL', payload: { buffer: buf } }, [buf]);
+    });
+
+    async function handleOpenFile(file) {
+      stopPlayback();
+      const name = file.name.toLowerCase();
+      state.loopA = null;
+      state.loopB = null;
+      updateLoopButton();
+
+      if (name.endsWith('.pdf')) {
+        const buf = await file.arrayBuffer();
+        state.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        state.pdfTotalPages = state.pdfDoc.numPages;
+        state.pdfPageNum = 1;
+        state.mode = 'raster';
+        state.score = null;
+        document.getElementById('docTitle').textContent = file.name.replace(/\.pdf$/i, '');
+        document.getElementById('docSubtitle').textContent =
+          'Hoja original intacta · Procesamiento ONNX página por página';
+        document.getElementById('vectorStage').style.display = 'none';
+        document.getElementById('rasterStage').style.display = 'block';
+        document.getElementById('pdfPageControls').style.display =
+          state.pdfTotalPages > 1 ? 'inline-flex' : 'none';
+        await renderPdfPage(state.pdfPageNum);
+      } else if (file.type.startsWith('image/')) {
+        state.pdfDoc = null;
+        state.mode = 'raster';
+        state.score = null;
+        document.getElementById('docTitle').textContent = file.name;
+        document.getElementById('docSubtitle').textContent = 'Captura original · Toca un compás para Bucle A–B';
+        document.getElementById('vectorStage').style.display = 'none';
+        document.getElementById('rasterStage').style.display = 'block';
+        document.getElementById('pdfPageControls').style.display = 'none';
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('pageCanvas');
+          const overlay = document.getElementById('overlayCanvas');
+          const scale = Math.min(2, 1600 / img.width);
+          canvas.width = overlay.width = Math.round(img.width * scale);
+          canvas.height = overlay.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          triggerOmrWorkerAnalysis(canvas);
+        };
+        img.src = URL.createObjectURL(file);
+      } else {
+        const parsed = await parseStructuredFile(file);
+        if (parsed) {
+          state.mode = 'vector';
+          state.score = parsed;
+          document.getElementById('docTitle').textContent = parsed.title || file.name;
+          document.getElementById('docSubtitle').textContent =
+            `Partitura Exacta · ${parsed.measures.length} compases`;
+          document.getElementById('rasterStage').style.display = 'none';
+          document.getElementById('vectorStage').style.display = 'block';
+          document.getElementById('pdfPageControls').style.display = 'none';
+          renderVectorScore();
+          updateMeasureReadout();
+        }
+      }
+    }
+
+    async function renderPdfPage(num) {
+      if (!state.pdfDoc) return;
+      document.getElementById('pageIndicator').textContent = `${num} / ${state.pdfTotalPages}`;
+      document.getElementById('engineStatusChip').textContent = 'Analizando página con ONNX OMR...';
+      const page = await state.pdfDoc.getPage(num);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.getElementById('pageCanvas');
+      const overlay = document.getElementById('overlayCanvas');
+      canvas.width = overlay.width = Math.floor(viewport.width);
+      canvas.height = overlay.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      triggerOmrWorkerAnalysis(canvas);
+    }
+
+    function triggerOmrWorkerAnalysis(canvas) {
+      if (!omrWorker) return;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      omrWorker.postMessage(
+        {
+          type: 'ANALYZE_PAGE',
+          payload: {
+            width: canvas.width,
+            height: canvas.height,
+            rgbaBuffer: imgData.data.buffer,
+            clef: document.getElementById('clefSelect').value,
+            keySig: parseInt(document.getElementById('keySigSelect').value, 10),
+            beatsPerMeasure: 4,
+            octaveShift: state.octaveShift
+          }
+        },
+        [imgData.data.buffer]
+      );
+    }
+
+    function flattenRasterMeasures() {
+      const flat = [];
+      state.rasterSystems.forEach((sys, sysIdx) => {
+        sys.measures.forEach((m) => {
+          flat.push({ ...m, sysIdx, yTop: sys.yTop, yBottom: sys.yBottom });
+        });
+      });
+      state.flatRasterMeasures = flat;
+      state.currentMeasureIdx = 0;
+      state.currentEventIdx = 0;
+    }
+
+    function drawRasterOverlay() {
+      const overlay = document.getElementById('overlayCanvas');
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+      state.flatRasterMeasures.forEach((m, idx) => {
+        const inLoop =
+          state.loopA !== null &&
+          idx >= Math.min(state.loopA, state.loopB ?? state.loopA) &&
+          idx <= Math.max(state.loopA, state.loopB ?? state.loopA);
+
+        if (inLoop) {
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+          ctx.fillRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
+        }
+
+        if (idx === state.currentMeasureIdx) {
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
+
+          const ev = m.events[state.currentEventIdx] || m.events[0];
+          const cursorX = m.x1 + (ev ? ev.xRatio : 0.1) * (m.x2 - m.x1);
+          const cursorW = Math.max(26, ((ev ? ev.beats : 1) / 4) * (m.x2 - m.x1));
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.32)';
+          ctx.fillRect(
+            Math.min(m.x2 - cursorW, Math.max(m.x1, cursorX - cursorW * 0.35)),
+            m.yTop,
+            cursorW,
+            m.yBottom - m.yTop
+          );
+
+          if (state.isPlaying && state.lastSystemScrolled !== m.sysIdx) {
+            state.lastSystemScrolled = m.sysIdx;
+            const viewport = document.getElementById('scoreViewport');
+            const ratioY = m.yTop / overlay.height;
+            const targetScroll = overlay.getBoundingClientRect().height * ratioY - 90;
+            viewport.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+          }
+        }
+      });
+    }
+
+    document.getElementById('overlayCanvas').addEventListener('click', (e) => {
+      const overlay = document.getElementById('overlayCanvas');
+      const rect = overlay.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * overlay.width;
+      const clickY = ((e.clientY - rect.top) / rect.height) * overlay.height;
+
+      const foundIdx = state.flatRasterMeasures.findIndex(
+        (m) => clickX >= m.x1 && clickX <= m.x2 && clickY >= m.yTop && clickY <= m.yBottom
+      );
+      if (foundIdx !== -1) {
+        handleMeasureClick(foundIdx);
+      }
+    });
+
+    function handleMeasureClick(mIdx) {
+      if (state.loopA === null || (state.loopA !== null && state.loopB !== null)) {
+        state.loopA = mIdx;
+        state.loopB = null;
+      } else {
+        state.loopB = mIdx;
+      }
+      state.currentMeasureIdx = Math.min(state.loopA, state.loopB ?? state.loopA);
+      state.currentEventIdx = 0;
+      updateLoopButton();
+      updateMeasureReadout();
+      if (state.mode === 'vector') renderVectorScore();
+      else drawRasterOverlay();
+    }
+
+    function updateLoopButton() {
+      const btn = document.getElementById('clearLoopBtn');
+      if (state.loopA === null) {
+        btn.textContent = '🔁 Bucle: Todo';
+        btn.classList.remove('btn-active');
+      } else if (state.loopB === null) {
+        btn.textContent = `🔁 Bucle: A=${state.loopA + 1} (elige B)`;
+        btn.classList.add('btn-active');
+      } else {
+        const a = Math.min(state.loopA, state.loopB) + 1;
+        const b = Math.max(state.loopA, state.loopB) + 1;
+        btn.textContent = `🔁 Bucle: C.${a}–${b} ✕`;
+        btn.classList.add('btn-active');
+      }
+    }
+
+    document.getElementById('clearLoopBtn').addEventListener('click', () => {
+      state.loopA = null;
+      state.loopB = null;
+      updateLoopButton();
+      if (state.mode === 'vector') renderVectorScore();
+      else drawRasterOverlay();
+    });
+
+    async function parseStructuredFile(file) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.mid') || name.endsWith('.midi')) {
+        const buf = await file.arrayBuffer();
+        return parseBasicMidi(new Uint8Array(buf), file.name);
+      }
+      let xmlText = '';
+      if (name.endsWith('.mxl')) {
+        const zip = await JSZip.loadAsync(await file.arrayBuffer());
+        const xmlEntry = Object.keys(zip.files).find(
+          (k) => k.endsWith('.xml') && !k.includes('META-INF')
+        );
+        if (xmlEntry) xmlText = await zip.files[xmlEntry].async('string');
+      } else {
+        xmlText = await file.text();
+      }
+      if (!xmlText) return null;
+      return parseMusicXmlText(xmlText, file.name);
+    }
+
+    function parseMusicXmlText(xmlText, fallbackTitle) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const titleEl = doc.querySelector('work-title') || doc.querySelector('movement-title');
+      const title = titleEl ? titleEl.textContent.trim() : fallbackTitle;
+      const divisionsEl = doc.querySelector('divisions');
+      const divisions = divisionsEl ? parseInt(divisionsEl.textContent, 10) || 1 : 1;
+
+      const stepMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const measures = [];
+
+      doc.querySelectorAll('part:first-of-type > measure').forEach((mNode) => {
+        const notes = [];
+        mNode.querySelectorAll('note').forEach((nNode) => {
+          if (nNode.querySelector('chord')) return;
+          const durEl = nNode.querySelector('duration');
+          const beats = durEl ? Math.max(0.25, parseInt(durEl.textContent, 10) / divisions) : 1;
+          if (nNode.querySelector('rest')) {
+            notes.push({ isRest: true, beats });
+          } else {
+            const step = nNode.querySelector('pitch > step')?.textContent || 'C';
+            const alter = parseInt(nNode.querySelector('pitch > alter')?.textContent || '0', 10);
+            const oct = parseInt(nNode.querySelector('pitch > octave')?.textContent || '4', 10);
+            const midi = (oct + 1) * 12 + (stepMap[step] ?? 0) + alter;
+            notes.push({ isRest: false, beats, midi });
+          }
+        });
+        if (notes.length > 0) measures.push({ notes });
+      });
+
+      return { title, clef: 'treble', bpm: state.bpm, measures };
+    }
+
+    function parseBasicMidi(bytes, title) {
+      const notes = [];
+      let i = 14;
+      while (i < bytes.length - 4) {
+        if (bytes[i] === 0x4d && bytes[i + 1] === 0x54 && bytes[i + 2] === 0x72 && bytes[i + 3] === 0x6b) {
+          const trackLen = (bytes[i + 4] << 24) | (bytes[i + 5] << 16) | (bytes[i + 6] << 8) | bytes[i + 7];
+          let p = i + 8;
+          const end = Math.min(bytes.length, p + trackLen);
+          let runningStatus = 0;
+          while (p < end) {
+            while (p < end && (bytes[p] & 0x80)) p++;
+            p++;
+            if (p >= end) break;
+            let status = bytes[p];
+            if (status < 0x80) {
+              status = runningStatus;
+            } else {
+              runningStatus = status;
+              p++;
+            }
+            const cmd = status & 0xf0;
+            if (cmd === 0x90 && p + 1 < end) {
+              const noteNum = bytes[p];
+              const vel = bytes[p + 1];
+              if (vel > 0) notes.push({ isRest: false, beats: 1, midi: noteNum });
+              p += 2;
+            } else if (cmd === 0x80 || cmd === 0xa0 || cmd === 0xb0 || cmd === 0xe0) {
+              p += 2;
+            } else if (cmd === 0xc0 || cmd === 0xd0) {
+              p += 1;
+            } else if (status === 0xff && p + 1 < end) {
+              const len = bytes[p + 1];
+              p += 2 + len;
+            } else {
+              p++;
+            }
+          }
+          if (notes.length > 0) break;
+          i = end;
+        } else {
+          i++;
+        }
+      }
+      const measures = [];
+      for (let k = 0; k < notes.length; k += 4) {
+        measures.push({ notes: notes.slice(k, k + 4) });
+      }
+      return {
+        title,
+        clef: 'treble',
+        bpm: state.bpm,
+        measures: measures.length ? measures : PRESETS.himno.measures
+      };
+    }
+
+    function getActiveMeasures() {
+      if (state.score && state.score.measures.length > 0) {
+        return state.score.measures.map((m) => m.notes);
+      }
+      return state.flatRasterMeasures.map((m) => m.events);
+    }
+
+    function updateMeasureReadout() {
+      const total = getActiveMeasures().length || 1;
+      document.getElementById('measureReadout').textContent = `${state.currentMeasureIdx + 1} / ${total}`;
+    }
+
+    function scheduleNextStep() {
+      if (!state.isPlaying) return;
+      const allMeasures = getActiveMeasures();
+      if (allMeasures.length === 0) return;
+
+      const startM = state.loopA !== null ? Math.min(state.loopA, state.loopB ?? state.loopA) : 0;
+      const endM =
+        state.loopA !== null
+          ? Math.max(state.loopA, state.loopB ?? state.loopA)
+          : allMeasures.length - 1;
+
+      if (state.currentMeasureIdx < startM || state.currentMeasureIdx > endM) {
+        state.currentMeasureIdx = startM;
+        state.currentEventIdx = 0;
+      }
+
+      const currentNotes = allMeasures[state.currentMeasureIdx] || [{ isRest: true, beats: 4 }];
+      const ev = currentNotes[state.currentEventIdx] || currentNotes[0];
+
+      updateMeasureReadout();
+      if (state.mode === 'vector') renderVectorScore();
+      else drawRasterOverlay();
+
+      const secPerBeat = 60 / state.bpm;
+      const stepMs = Math.max(120, (ev.beats || 1) * secPerBeat * 1000);
+
+      if (state.currentEventIdx === 0) playClick(true);
+      if (!ev.isRest && ev.midi !== null) {
+        const midiToPlay = state.mode === 'vector' ? ev.midi + state.octaveShift * 12 : ev.midi;
+        playNoteSound(midiToPlay, (ev.beats || 1) * secPerBeat);
+      }
+
+      if (state.micActive && state.micWaitMode && !ev.isRest && ev.midi !== null) {
+        return;
+      }
+
+      state.playTimer = setTimeout(() => {
+        state.currentEventIdx++;
+        if (state.currentEventIdx >= currentNotes.length) {
+          state.currentEventIdx = 0;
+          state.currentMeasureIdx++;
+          if (state.currentMeasureIdx > endM) {
+            if (state.loopA !== null) {
+              state.currentMeasureIdx = startM;
+            } else {
+              stopPlayback();
+              return;
+            }
+          }
+        }
+        scheduleNextStep();
+      }, stepMs);
+    }
+
+    function startPlayback() {
+      ensureAudio();
+      state.isPlaying = true;
+      document.getElementById('playPauseBtn').textContent = '⏸';
+      scheduleNextStep();
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      clearTimeout(state.playTimer);
+      document.getElementById('playPauseBtn').textContent = '▶';
+      state.currentMeasureIdx = state.loopA !== null ? Math.min(state.loopA, state.loopB ?? state.loopA) : 0;
+      state.currentEventIdx = 0;
+      state.lastSystemScrolled = -1;
+      updateMeasureReadout();
+      if (state.mode === 'vector') renderVectorScore();
+      else drawRasterOverlay();
+    }
+
+    async function toggleMicrophone() {
+      const btn = document.getElementById('micBtn');
+      const banner = document.getElementById('micBanner');
+      if (state.micActive) {
+        state.micActive = false;
+        if (state.micStream) state.micStream.getTracks().forEach((t) => t.stop());
+        btn.classList.remove('mic-on');
+        banner.classList.remove('visible');
+        return;
+      }
+      try {
+        ensureAudio();
+        state.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const src = state.audioCtx.createMediaStreamSource(state.micStream);
+        state.micAnalyser = state.audioCtx.createAnalyser();
+        state.micAnalyser.fftSize = 2048;
+        src.connect(state.micAnalyser);
+        state.micActive = true;
+        state.micHits = 0;
+        state.micMisses = 0;
+        btn.classList.add('mic-on');
+        banner.classList.add('visible');
+        monitorPitchLoop();
+      } catch (err) {
+        alert('Permite el acceso al micrófono en tu navegador para evaluar tu interpretación.');
+      }
+    }
+
+    function monitorPitchLoop() {
+      if (!state.micActive || !state.micAnalyser) return;
+      const buf = new Float32Array(state.micAnalyser.fftSize);
+      state.micAnalyser.getFloatTimeDomainData(buf);
+      const freq = autoCorrelate(buf, state.audioCtx.sampleRate);
+      if (freq > 65 && freq < 2100) {
+        const detectedMidi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const noteNames = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+        const label = `${noteNames[detectedMidi % 12]}${Math.floor(detectedMidi / 12) - 1} (${Math.round(freq)} Hz)`;
+        document.getElementById('micDetectedNote').textContent = label;
+
+        if (state.isPlaying) {
+          const measures = getActiveMeasures();
+          const ev = measures[state.currentMeasureIdx]?.[state.currentEventIdx];
+          if (ev && !ev.isRest && ev.midi !== null) {
+            const target = state.mode === 'vector' ? ev.midi + state.octaveShift * 12 : ev.midi;
+            const match = Math.abs((detectedMidi % 12) - (target % 12)) === 0;
+            if (match) {
+              ev.evalStatus = 'hit';
+              state.micHits++;
+              if (state.micWaitMode) {
+                state.currentEventIdx++;
+                if (state.currentEventIdx >= measures[state.currentMeasureIdx].length) {
+                  state.currentEventIdx = 0;
+                  state.currentMeasureIdx = (state.currentMeasureIdx + 1) % measures.length;
+                }
+                scheduleNextStep();
+              }
+            } else {
+              ev.evalStatus = 'miss';
+              state.micMisses++;
+            }
+            document.getElementById('micScoreStats').textContent =
+              `Aciertos: ${state.micHits} | Errores: ${state.micMisses}`;
+          }
+        }
+      }
+      requestAnimationFrame(monitorPitchLoop);
+    }
+
+    function autoCorrelate(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.015) return -1;
+      let bestOffset = -1, bestCorr = 0;
+      const minPeriod = Math.floor(sampleRate / 2000);
+      const maxPeriod = Math.floor(sampleRate / 65);
+      for (let offset = minPeriod; offset <= maxPeriod; offset++) {
+        let corr = 0;
+        for (let i = 0; i < buf.length - offset; i++) {
+          corr += buf[i] * buf[i + offset];
+        }
+        if (corr > bestCorr) {
+          bestCorr = corr;
+          bestOffset = offset;
+        }
+      }
+      return bestOffset > 0 ? sampleRate / bestOffset : -1;
+    }
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (state.isPlaying) {
+        state.isPlaying = false;
+        clearTimeout(state.playTimer);
+        document.getElementById('playPauseBtn').textContent = '▶';
+      } else {
+        startPlayback();
+      }
+    });
+    document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+    document.getElementById('metroBtn').addEventListener('click', (e) => {
+      state.metronome = !state.metronome;
+      e.currentTarget.classList.toggle('active', state.metronome);
+    });
+    document.getElementById('micBtn').addEventListener('click', toggleMicrophone);
+    document.getElementById('micModeToggle').addEventListener('click', (e) => {
+      state.micWaitMode = !state.micWaitMode;
+      e.currentTarget.textContent = state.micWaitMode ? 'Modo: Espera (Nota por Nota)' : 'Modo: Evaluación';
+    });
+    document.getElementById('bpmDown').add

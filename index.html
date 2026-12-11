@@ -11,210 +11,84 @@
   <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.8/build/opensheetmusicdisplay.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <style>
-    :root {
-      --bg: #090d16;
-      --bar: #0f172a;
-      --card: #1e293b;
-      --bd: #334155;
-      --txt: #f8fafc;
-      --mut: #94a3b8;
-      --acc: #2563eb;
-      --orange: #f97316;
-      --ok: #059669;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100dvh;
-      width: 100%;
-      background: var(--bg);
-      color: var(--txt);
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .topbar, .subbar {
-      background: var(--bar);
-      border-bottom: 1px solid var(--bd);
-      padding: 7px 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      z-index: 20;
-    }
-    .subbar { background: #0b1220; font-size: 0.8rem; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.95rem; margin-right: auto; }
-    .badge {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    .btn, select {
-      background: var(--card);
-      color: var(--txt);
-      border: 1px solid var(--bd);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .btn:hover, select:hover { border-color: #64748b; }
-    .btn-primary { background: var(--acc); border-color: #3b82f6; color: #fff; }
-    .btn-ok { background: var(--ok); border-color: #10b981; color: #fff; }
-    .btn-active { background: rgba(37, 99, 235, 0.28); border-color: #60a5fa; color: #93c5fd; }
-    .pill-group { display: inline-flex; background: var(--card); border: 1px solid var(--bd); border-radius: 8px; overflow: hidden; }
-    .pill-group button { background: transparent; border: none; color: var(--mut); padding: 4px 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-    .pill-group button.active { background: var(--acc); color: #fff; }
-
-    #scoreViewport {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      overflow-x: auto;
-      padding: 16px 12px 135px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .library-drawer {
-      display: none;
-      width: 100%;
-      max-width: 980px;
-      background: #111827;
-      border: 1px solid var(--bd);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-    }
-    .library-drawer.visible { display: block; }
-    .library-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .lib-item {
-      background: var(--card);
-      border: 1px solid var(--bd);
-      border-radius: 8px;
-      padding: 6px 10px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-    }
-    .lib-item button { background: transparent; border: none; color: #93c5fd; font-weight: 700; cursor: pointer; }
-    .lib-item button.del { color: #f87171; }
-
-    .sheet-card {
-      background: #fff;
-      color: #0f172a;
-      width: 100%;
-      max-width: 980px;
-      border-radius: 14px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
-      padding: 18px;
-    }
-    .sheet-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-    }
-    .sheet-title { font-size: 1.2rem; font-weight: 800; }
-    .sheet-sub { font-size: 0.82rem; color: #475569; margin-top: 2px; }
-    .legend-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .status-chip { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .orange-chip { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
-
-    .raster-stage { position: relative; width: 100%; display: none; }
-    .raster-stage canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
-    #overlayCanvas { position: absolute; top: 0; left: 0; cursor: pointer; }
-    #osmdContainer { width: 100%; display: none; overflow-x: auto; }
-    #vectorStage { width: 100%; min-height: 220px; }
-    .vector-system { width: 100%; height: 136px; margin-bottom: 12px; display: block; }
-
-    .mic-banner {
-      display: none;
-      width: 100%;
-      max-width: 980px;
-      background: #111827;
-      border: 1px solid #374151;
-      border-radius: 10px;
-      padding: 8px 14px;
-      margin-bottom: 10px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.84rem;
-    }
-    .mic-banner.visible { display: flex; flex-wrap: wrap; }
-
-    .transport-dock {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid var(--bd);
-      border-radius: 20px;
-      padding: 8px 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-      z-index: 30;
-    }
-    .readout-box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 4px 10px; text-align: center; min-width: 72px; }
-    .readout-label { font-size: 0.62rem; color: var(--mut); text-transform: uppercase; }
-    .readout-val { font-size: 0.92rem; font-weight: 800; }
-    .play-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--acc); border: none; color: #fff; font-size: 1.15rem; cursor: pointer; display: grid; place-items: center; }
-    .icon-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--card); border: 1px solid var(--bd); color: #e2e8f0; cursor: pointer; display: grid; place-items: center; }
-    .icon-btn.active { background: rgba(37, 99, 235, 0.3); border-color: #60a5fa; color: #93c5fd; }
-    .icon-btn.mic-on { background: rgba(239, 68, 68, 0.25); border-color: #f87171; color: #fca5a5; }
-    .tempo-ctrl { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 4px 8px; }
-    .tempo-ctrl button { background: transparent; border: none; color: #93c5fd; font-weight: 800; font-size: 1rem; cursor: pointer; padding: 0 4px; }
-    input[type="file"] { display: none; }
+    :root { --bg:#090d16; --bar:#0f172a; --card:#1e293b; --bd:#334155; --txt:#f8fafc; --mut:#94a3b8; --acc:#2563eb; --ok:#059669; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100dvh; width:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+    .topbar, .subbar { background:var(--bar); border-bottom:1px solid var(--bd); padding:7px 12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; z-index:20; }
+    .subbar { background:#0b1220; font-size:0.8rem; }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.95rem; margin-right:auto; }
+    .badge { font-size:0.7rem; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35); }
+    .btn, select { background:var(--card); color:var(--txt); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+    .btn-primary { background:var(--acc); border-color:#3b82f6; color:#fff; }
+    .btn-ok { background:var(--ok); border-color:#10b981; color:#fff; }
+    .btn-active { background:rgba(37,99,235,0.28); border-color:#60a5fa; color:#93c5fd; }
+    .pill-group { display:inline-flex; background:var(--card); border:1px solid var(--bd); border-radius:8px; overflow:hidden; }
+    .pill-group button { background:transparent; border:none; color:var(--mut); padding:4px 8px; font-size:0.78rem; font-weight:600; cursor:pointer; }
+    .pill-group button.active { background:var(--acc); color:#fff; }
+    #scoreViewport { flex:1 1 auto; overflow-y:auto; overflow-x:auto; padding:16px 12px 135px; display:flex; flex-direction:column; align-items:center; }
+    .library-drawer { display:none; width:100%; max-width:980px; background:#111827; border:1px solid var(--bd); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+    .library-drawer.visible { display:block; }
+    .library-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .lib-item { background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:6px 10px; display:inline-flex; align-items:center; gap:8px; font-size:0.8rem; }
+    .lib-item button { background:transparent; border:none; color:#93c5fd; font-weight:700; cursor:pointer; }
+    .lib-item button.del { color:#f87171; }
+    .sheet-card { background:#fff; color:#0f172a; width:100%; max-width:980px; border-radius:14px; box-shadow:0 20px 45px rgba(0,0,0,0.55); padding:18px; }
+    .sheet-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px; }
+    .sheet-title { font-size:1.2rem; font-weight:800; }
+    .sheet-sub { font-size:0.82rem; color:#475569; margin-top:2px; }
+    .legend-pills { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .status-chip { font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+    .orange-chip { font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+    .raster-stage { position:relative; width:100%; display:none; }
+    .raster-stage canvas { width:100%; height:auto; display:block; border-radius:6px; }
+    #overlayCanvas { position:absolute; top:0; left:0; cursor:pointer; }
+    #osmdContainer { width:100%; display:none; overflow-x:auto; }
+    #vectorStage { width:100%; min-height:220px; }
+    .vector-system { width:100%; height:136px; margin-bottom:12px; display:block; }
+    .mic-banner { display:none; width:100%; max-width:980px; background:#111827; border:1px solid #374151; border-radius:10px; padding:8px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; gap:10px; font-size:0.84rem; }
+    .mic-banner.visible { display:flex; flex-wrap:wrap; }
+    .transport-dock { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.96); border:1px solid var(--bd); border-radius:20px; padding:8px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 12px 32px rgba(0,0,0,0.65); z-index:30; }
+    .readout-box { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:4px 10px; text-align:center; min-width:72px; }
+    .readout-label { font-size:0.62rem; color:var(--mut); text-transform:uppercase; }
+    .readout-val { font-size:0.92rem; font-weight:800; }
+    .play-btn { width:46px; height:46px; border-radius:50%; background:var(--acc); border:none; color:#fff; font-size:1.15rem; cursor:pointer; display:grid; place-items:center; }
+    .icon-btn { width:36px; height:36px; border-radius:10px; background:var(--card); border:1px solid var(--bd); color:#e2e8f0; cursor:pointer; display:grid; place-items:center; }
+    .icon-btn.active { background:rgba(37,99,235,0.3); border-color:#60a5fa; color:#93c5fd; }
+    .icon-btn.mic-on { background:rgba(239,68,68,0.25); border-color:#f87171; color:#fca5a5; }
+    .tempo-ctrl { display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:4px 8px; }
+    .tempo-ctrl button { background:transparent; border:none; color:#93c5fd; font-weight:800; font-size:1rem; cursor:pointer; padding:0 4px; }
+    input[type="file"] { display:none; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span>🎼 Score Reader v9.0</span>
-      <span class="badge" id="sfBadge">Audio Acústico Real · Offline</span>
-    </div>
+    <div class="brand"><span>🎼 Score Reader v9.0</span><span class="badge" id="sfBadge">Audio Acústico Real · Offline</span></div>
     <label class="btn btn-primary" for="fileInput">📂 Subir Partitura (PDF/Img/.MXL/.XML/.MID)</label>
     <input type="file" id="fileInput" accept=".pdf,image/*,.mxl,.xml,.musicxml,.mid,.midi" />
     <label class="btn" for="cameraInput">📷 Foto</label>
     <input type="file" id="cameraInput" accept="image/*" capture="environment" />
-    <button class="btn" id="toggleLibBtn" title="Ver partituras guardadas en este dispositivo">📚 Guardadas (<span id="libCount">0</span>)</button>
-    <button class="btn btn-ok" id="saveCurrentBtn" title="Guardar partitura actual en tu biblioteca local">💾 Guardar</button>
-    <button class="btn" id="exportMxlBtn" title="Descargar como archivo .MXL">⬇️ .MXL</button>
+    <button class="btn" id="toggleLibBtn">📚 Guardadas (<span id="libCount">0</span>)</button>
+    <button class="btn btn-ok" id="saveCurrentBtn">💾 Guardar</button>
+    <button class="btn" id="exportMxlBtn">⬇️ .MXL</button>
   </header>
 
   <div class="subbar">
     <span>Inicio:</span>
-    <select id="presetSelect" title="Tres partituras iniciales por defecto">
+    <select id="presetSelect">
       <option value="flauta">🪈 Flauta Traversa — Himno de Antioquia</option>
       <option value="viola">🎻 Viola — Estudio en Sol Mayor</option>
       <option value="piano">🎹 Piano Eléctrico — Preludio Armónico</option>
     </select>
     <span>Instrumento:</span>
-    <select id="instrumentSelect" title="Timbre acústico real"></select>
+    <select id="instrumentSelect"></select>
     <span>Clave:</span>
-    <select id="clefSelect" title="Clave para lectura de PDF/Foto">
+    <select id="clefSelect">
       <option value="treble">𝄞 Sol</option>
       <option value="alto">𝄡 Do 3ª (Viola)</option>
       <option value="bass">𝄢 Fa</option>
     </select>
     <span>Armadura:</span>
-    <select id="keySigSelect" title="Alteraciones fijas">
+    <select id="keySigSelect">
       <option value="0">0 (Do / La m)</option>
       <option value="1">1♯ (Sol / Mi m)</option>
       <option value="2">2♯ (Re / Si m)</option>
@@ -224,7 +98,7 @@
       <option value="-3">3♭ (Mi♭ / Do m)</option>
     </select>
     <span>Compás:</span>
-    <select id="timeSigSelect" title="Métrica del compás">
+    <select id="timeSigSelect">
       <option value="4">4/4</option>
       <option value="3">3/4</option>
       <option value="2">2/4</option>
@@ -247,7 +121,7 @@
   <main id="scoreViewport">
     <section class="library-drawer" id="libraryDrawer">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>📚 Mis Partituras Guardadas (Almacenamiento Local Seguro)</strong>
+        <strong>📚 Mis Partituras Guardadas (Almacenamiento Local)</strong>
         <button class="btn" id="closeLibBtn">✕ Cerrar</button>
       </div>
       <div class="library-grid" id="libraryGrid"></div>
@@ -299,415 +173,235 @@
   </footer>
 
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
     if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    /* 1. Catálogo de Instrumentos Acústicos Reales (FluidR3_GM) */
-    const SOUNDFONT_INSTRUMENTS = [
-      ['flute', 'Flauta Traversa (Acústica)'],
-      ['viola', 'Viola (Arco Real)'],
-      ['electric_piano_1', 'Piano Eléctrico (Rhodes)'],
-      ['acoustic_grand_piano', 'Piano de Cola (Steinway)'],
-      ['piccolo', 'Piccolo'],
-      ['violin', 'Violín'],
-      ['cello', 'Violonchelo'],
-      ['contrabass', 'Contrabajo'],
-      ['clarinet', 'Clarinete en Si♭'],
-      ['oboe', 'Oboe'],
-      ['bassoon', 'Fagot'],
-      ['alto_sax', 'Saxofón Alto'],
-      ['tenor_sax', 'Saxofón Tenor'],
-      ['trumpet', 'Trompeta'],
-      ['french_horn', 'Corno Francés'],
-      ['trombone', 'Trombón'],
-      ['tuba', 'Tuba'],
-      ['acoustic_guitar_nylon', 'Guitarra Clásica'],
-      ['orchestral_harp', 'Arpa'],
-      ['marimba', 'Marimba'],
-      ['recorder', 'Flauta Dulce'],
-      ['string_ensemble_1', 'Ensamble de Cuerdas']
+    const INSTS = [
+      ['flute','Flauta Traversa (Acústica)'],['viola','Viola (Arco Real)'],['electric_piano_1','Piano Eléctrico (Rhodes)'],
+      ['acoustic_grand_piano','Piano de Cola (Steinway)'],['piccolo','Piccolo'],['violin','Violín'],['cello','Violonchelo'],
+      ['contrabass','Contrabajo'],['clarinet','Clarinete en Si♭'],['oboe','Oboe'],['bassoon','Fagot'],['alto_sax','Saxofón Alto'],
+      ['tenor_sax','Saxofón Tenor'],['trumpet','Trompeta'],['french_horn','Corno Francés'],['trombone','Trombón'],['tuba','Tuba'],
+      ['acoustic_guitar_nylon','Guitarra Clásica'],['orchestral_harp','Arpa'],['marimba','Marimba'],['recorder','Flauta Dulce'],
+      ['string_ensemble_1','Ensamble de Cuerdas']
     ];
-
     const instSelect = document.getElementById('instrumentSelect');
-    SOUNDFONT_INSTRUMENTS.forEach(([id, label]) => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = label;
-      instSelect.appendChild(opt);
-    });
+    INSTS.forEach(([id, lb]) => { const o = document.createElement('option'); o.value = id; o.textContent = lb; instSelect.appendChild(o); });
 
-    /* 2. Tres Partituras Iniciales por Defecto: Flauta, Viola y Piano Eléctrico */
     const PRESETS = {
       flauta: {
-        title: 'Himno de Antioquia (Coro)',
-        subtitle: 'Flauta Traversa · SoundFont Acústico Real · Gonzalo Vidal',
-        bpm: 108,
-        clef: 'treble',
-        keySig: '0',
-        timeSig: '4',
-        defaultInst: 'flute',
-        measures: [
-          { notes: [{ midi: 79, beats: 1.5, accent: true }, { midi: 76, beats: 0.5 }, { midi: 72, beats: 1 }, { midi: 79, beats: 1 }] },
-          { notes: [{ midi: 81, beats: 2, accent: true }, { midi: 79, beats: 2 }] },
-          { notes: [{ midi: 77, beats: 1.5, accent: true }, { midi: 74, beats: 0.5 }, { midi: 71, beats: 1 }, { midi: 77, beats: 1 }] },
-          { notes: [{ midi: 76, beats: 3 }, { isRest: true, beats: 1 }] },
-          { notes: [{ midi: 79, beats: 1.5, accent: true }, { midi: 76, beats: 0.5 }, { midi: 72, beats: 1 }, { midi: 84, beats: 1 }] },
-          { notes: [{ midi: 83, beats: 2 }, { midi: 81, beats: 2 }] },
-          { notes: [{ midi: 79, beats: 1.5 }, { midi: 77, beats: 0.5 }, { midi: 74, beats: 1 }, { midi: 71, beats: 1 }] },
-          { notes: [{ midi: 72, beats: 4, accent: true }] }
+        title:'Himno de Antioquia (Coro)', subtitle:'Flauta Traversa · SoundFont Acústico Real · Gonzalo Vidal',
+        bpm:108, clef:'treble', keySig:'0', timeSig:'4', defaultInst:'flute',
+        measures:[
+          {notes:[{midi:79,beats:1.5,accent:true},{midi:76,beats:0.5},{midi:72,beats:1},{midi:79,beats:1}]},
+          {notes:[{midi:81,beats:2,accent:true},{midi:79,beats:2}]},
+          {notes:[{midi:77,beats:1.5,accent:true},{midi:74,beats:0.5},{midi:71,beats:1},{midi:77,beats:1}]},
+          {notes:[{midi:76,beats:3},{isRest:true,beats:1}]},
+          {notes:[{midi:79,beats:1.5,accent:true},{midi:76,beats:0.5},{midi:72,beats:1},{midi:84,beats:1}]},
+          {notes:[{midi:83,beats:2},{midi:81,beats:2}]},
+          {notes:[{midi:79,beats:1.5},{midi:77,beats:0.5},{midi:74,beats:1},{midi:71,beats:1}]},
+          {notes:[{midi:72,beats:4,accent:true}]}
         ]
       },
       viola: {
-        title: 'Estudio en Sol Mayor — Viola',
-        subtitle: 'Viola · Clave de Do en 3ª · Cuerdas al Aire y Primera Posición',
-        bpm: 92,
-        clef: 'alto',
-        keySig: '1',
-        timeSig: '4',
-        defaultInst: 'viola',
-        measures: [
-          { notes: [{ midi: 55, beats: 1, accent: true }, { midi: 59, beats: 1 }, { midi: 62, beats: 1 }, { midi: 67, beats: 1 }] },
-          { notes: [{ midi: 66, beats: 1, accent: true }, { midi: 62, beats: 1 }, { midi: 59, beats: 1 }, { midi: 55, beats: 1 }] },
-          { notes: [{ midi: 57, beats: 1 }, { midi: 60, beats: 1 }, { midi: 64, beats: 1 }, { midi: 69, beats: 1 }] },
-          { notes: [{ midi: 67, beats: 3, accent: true }, { isRest: true, beats: 1 }] }
+        title:'Estudio en Sol Mayor — Viola', subtitle:'Viola · Clave de Do en 3ª · Cuerdas al Aire y Primera Posición',
+        bpm:92, clef:'alto', keySig:'1', timeSig:'4', defaultInst:'viola',
+        measures:[
+          {notes:[{midi:55,beats:1,accent:true},{midi:59,beats:1},{midi:62,beats:1},{midi:67,beats:1}]},
+          {notes:[{midi:66,beats:1,accent:true},{midi:62,beats:1},{midi:59,beats:1},{midi:55,beats:1}]},
+          {notes:[{midi:57,beats:1},{midi:60,beats:1},{midi:64,beats:1},{midi:69,beats:1}]},
+          {notes:[{midi:67,beats:3,accent:true},{isRest:true,beats:1}]}
         ]
       },
       piano: {
-        title: 'Preludio Armónico en Do Mayor — Piano Eléctrico',
-        subtitle: 'Piano Eléctrico · Arpegios y Acordes Melódicos (Estudio)',
-        bpm: 96,
-        clef: 'treble',
-        keySig: '0',
-        timeSig: '4',
-        defaultInst: 'electric_piano_1',
-        measures: [
-          { notes: [{ midi: 60, beats: 1, accent: true }, { midi: 64, beats: 1 }, { midi: 67, beats: 1 }, { midi: 72, beats: 1 }] },
-          { notes: [{ midi: 71, beats: 2 }, { midi: 67, beats: 1 }, { isRest: true, beats: 1 }] },
-          { notes: [{ midi: 62, beats: 1, accent: true }, { midi: 65, beats: 1 }, { midi: 69, beats: 1 }, { midi: 74, beats: 1 }] },
-          { notes: [{ midi: 72, beats: 4, accent: true }] }
+        title:'Preludio Armónico en Do Mayor — Piano Eléctrico', subtitle:'Piano Eléctrico · Arpegios y Acordes Melódicos (Estudio)',
+        bpm:96, clef:'treble', keySig:'0', timeSig:'4', defaultInst:'electric_piano_1',
+        measures:[
+          {notes:[{midi:60,beats:1,accent:true},{midi:64,beats:1},{midi:67,beats:1},{midi:72,beats:1}]},
+          {notes:[{midi:71,beats:2},{midi:67,beats:1},{isRest:true,beats:1}]},
+          {notes:[{midi:62,beats:1,accent:true},{midi:65,beats:1},{midi:69,beats:1},{midi:74,beats:1}]},
+          {notes:[{midi:72,beats:4,accent:true}]}
         ]
       }
     };
 
     const st = {
-      mode: 'vector',
-      score: null,
-      osmd: null,
-      pdf: null,
-      page: 1,
-      pages: 1,
-      rasterFlat: [],
-      playing: false,
-      bpm: 108,
-      oct: 0,
-      metro: false,
-      loopA: null,
-      loopB: null,
-      mIdx: 0,
-      eIdx: 0,
-      timer: null,
-      ctx: null,
-      sfCache: {},
-      activeSf: null,
-      mic: false,
-      wait: false,
-      stream: null,
-      analyser: null,
-      hits: 0,
-      misses: 0,
-      lastSys: -1,
-      currentFileBlob: null,
-      currentFileName: 'Himno_de_Antioquia'
+      mode:'vector', score:null, osmd:null, pdf:null, page:1, pages:1, rasterFlat:[],
+      playing:false, bpm:108, oct:0, metro:false, loopA:null, loopB:null, mIdx:0, eIdx:0,
+      timer:null, ctx:null, sfCache:{}, activeSf:null, mic:false, wait:false, stream:null,
+      analyser:null, hits:0, misses:0, lastSys:-1, currentFileBlob:null, currentFileName:'Himno_de_Antioquia'
     };
 
-    /* 3. Audio Acústico Real (SoundFont + Respaldo Expressive Synth) */
-    function ensureAudioContext() {
+    function ensureAudio() {
       if (!st.ctx) st.ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (st.ctx.state === 'suspended') st.ctx.resume();
     }
 
-    async function loadSoundFontInstrument(instId) {
-      ensureAudioContext();
-      if (st.sfCache[instId]) {
-        st.activeSf = st.sfCache[instId];
+    async function loadSF(id) {
+      ensureAudio();
+      if (st.sfCache[id]) {
+        st.activeSf = st.sfCache[id];
         document.getElementById('sfBadge').textContent = `Audio Real: ${instSelect.options[instSelect.selectedIndex].text}`;
         return st.activeSf;
       }
       if (!window.Soundfont) return null;
       document.getElementById('sfBadge').textContent = 'Cargando muestras acústicas...';
       try {
-        const player = await Soundfont.instrument(st.ctx, instId, {
-          soundfont: 'FluidR3_GM',
-          format: 'mp3',
-          gain: 2.3
-        });
-        st.sfCache[instId] = player;
-        st.activeSf = player;
+        const p = await Soundfont.instrument(st.ctx, id, { soundfont:'FluidR3_GM', format:'mp3', gain:2.3 });
+        st.sfCache[id] = st.activeSf = p;
         document.getElementById('sfBadge').textContent = `Audio Real: ${instSelect.options[instSelect.selectedIndex].text}`;
-        return player;
-      } catch (err) {
+        return p;
+      } catch (e) {
         document.getElementById('sfBadge').textContent = 'Audio Local Offline';
         return null;
       }
     }
 
     instSelect.onchange = async () => {
-      await loadSoundFontInstrument(instSelect.value);
+      await loadSF(instSelect.value);
       if (st.score && st.mode === 'vector') {
-        const label = instSelect.options[instSelect.selectedIndex].text;
-        document.getElementById('docSubtitle').textContent = `${label} · Audio Acústico Real`;
+        document.getElementById('docSubtitle').textContent = `${instSelect.options[instSelect.selectedIndex].text} · Audio Acústico Real`;
       }
     };
 
-    function playAcousticNote(midi, durSec, accent = false) {
+    function playNote(midi, dur, accent=false) {
       if (midi == null) return;
-      ensureAudioContext();
-      const gainLevel = accent ? 2.4 : 1.75;
-      if (st.activeSf) {
-        st.activeSf.play(midi, st.ctx.currentTime, {
-          duration: Math.max(0.16, durSec * 0.96),
-          gain: gainLevel
-        });
-        return;
-      }
-      const f = 440 * Math.pow(2, (midi - 69) / 12);
-      const t = st.ctx.currentTime, o = st.ctx.createOscillator(), g = st.ctx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(accent ? 0.28 : 0.2, t + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.15, durSec));
-      o.connect(g);
-      g.connect(st.ctx.destination);
-      o.start(t);
-      o.stop(t + Math.max(0.16, durSec + 0.04));
+      ensureAudio();
+      if (st.activeSf) { st.activeSf.play(midi, st.ctx.currentTime, { duration:Math.max(0.16, dur*0.96), gain:accent?2.4:1.75 }); return; }
+      const f = 440 * Math.pow(2, (midi - 69) / 12), t = st.ctx.currentTime, o = st.ctx.createOscillator(), g = st.ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(accent?0.28:0.2, t+0.025);
+      g.gain.exponentialRampToValueAtTime(0.0008, t+Math.max(0.15, dur));
+      o.connect(g); g.connect(st.ctx.destination); o.start(t); o.stop(t+Math.max(0.16, dur+0.04));
     }
 
-    function playMetronomeClick(accent) {
+    function playClick(acc) {
       if (!st.metro) return;
-      ensureAudioContext();
+      ensureAudio();
       const t = st.ctx.currentTime, o = st.ctx.createOscillator(), g = st.ctx.createGain();
-      o.frequency.setValueAtTime(accent ? 1250 : 880, t);
-      g.gain.setValueAtTime(0.14, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-      o.connect(g);
-      g.connect(st.ctx.destination);
-      o.start(t);
-      o.stop(t + 0.05);
+      o.frequency.setValueAtTime(acc?1250:880, t); g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t+0.045); o.connect(g); g.connect(st.ctx.destination); o.start(t); o.stop(t+0.05);
     }
 
-    /* 4. Almacenamiento Local Persistente (IndexedDB) para Guardar y Abrir Partituras */
-    const DB_NAME = 'ScoreReaderLibraryDB';
-    function openLibraryDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains('scores')) {
-            req.result.createObjectStore('scores', { keyPath: 'id', autoIncrement: true });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+    function openDB() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open('ScoreReaderLibraryDB', 1);
+        r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('scores')) r.result.createObjectStore('scores', { keyPath:'id', autoIncrement:true }); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       });
     }
 
-    async function refreshLibraryUI() {
+    async function refreshLib() {
       try {
-        const db = await openLibraryDB();
-        const tx = db.transaction('scores', 'readonly');
-        const all = await new Promise((res) => {
-          const r = tx.objectStore('scores').getAll();
-          r.onsuccess = () => res(r.result || []);
-        });
+        const db = await openDB();
+        const all = await new Promise(res => { const q = db.transaction('scores','readonly').objectStore('scores').getAll(); q.onsuccess = () => res(q.result||[]); });
         document.getElementById('libCount').textContent = all.length;
         const grid = document.getElementById('libraryGrid');
-        grid.innerHTML = all.length ? '' : '<span style="color:#94a3b8;font-size:0.8rem;">Aún no has guardado partituras. Sube un PDF, foto, .MXL, .XML o .MID y pulsa "💾 Guardar".</span>';
-        all.forEach((item) => {
-          const div = document.createElement('div');
-          div.className = 'lib-item';
-          div.innerHTML = `<span>📄 ${item.name}</span>`;
-          const openBtn = document.createElement('button');
-          openBtn.textContent = 'Abrir';
-          openBtn.onclick = async () => {
+        grid.innerHTML = all.length ? '' : '<span style="color:#94a3b8;font-size:0.8rem;">Aún no has guardado partituras. Sube un archivo y pulsa "💾 Guardar".</span>';
+        all.forEach(item => {
+          const d = document.createElement('div'); d.className = 'lib-item'; d.innerHTML = `<span>📄 ${item.name}</span>`;
+          const ob = document.createElement('button'); ob.textContent = 'Abrir';
+          ob.onclick = async () => {
             document.getElementById('libraryDrawer').classList.remove('visible');
-            if (item.fileBlob) {
-              const f = new File([item.fileBlob], item.name, { type: item.mimeType || '' });
-              await openFile(f);
-            } else if (item.scoreData) {
-              stop();
-              st.mode = 'vector';
-              st.score = item.scoreData;
-              st.bpm = item.bpm || 108;
-              instSelect.value = item.instrument || 'flute';
-              await loadSoundFontInstrument(instSelect.value);
-              document.getElementById('bpmVal').textContent = st.bpm;
-              document.getElementById('docTitle').textContent = item.name;
-              document.getElementById('rasterStage').style.display = 'none';
-              document.getElementById('osmdContainer').style.display = 'none';
-              document.getElementById('vectorStage').style.display = 'block';
-              renderVector();
-              updateReadout();
+            if (item.fileBlob) await openFile(new File([item.fileBlob], item.name, { type:item.mimeType||'' }));
+            else if (item.scoreData) {
+              stop(); st.mode = 'vector'; st.score = item.scoreData; st.bpm = item.bpm||108;
+              instSelect.value = item.instrument||'flute'; await loadSF(instSelect.value);
+              document.getElementById('bpmVal').textContent = st.bpm; document.getElementById('docTitle').textContent = item.name;
+              document.getElementById('rasterStage').style.display = 'none'; document.getElementById('osmdContainer').style.display = 'none';
+              document.getElementById('vectorStage').style.display = 'block'; renderVector(); updateReadout();
             }
           };
-          const delBtn = document.createElement('button');
-          delBtn.className = 'del';
-          delBtn.textContent = '✕';
-          delBtn.onclick = async () => {
-            const db2 = await openLibraryDB();
-            const tx2 = db2.transaction('scores', 'readwrite');
-            tx2.objectStore('scores').delete(item.id);
-            tx2.oncomplete = refreshLibraryUI;
-          };
-          div.appendChild(openBtn);
-          div.appendChild(delBtn);
-          grid.appendChild(div);
+          const dbBtn = document.createElement('button'); dbBtn.className = 'del'; dbBtn.textContent = '✕';
+          dbBtn.onclick = async () => { const d2 = await openDB(); const t2 = d2.transaction('scores','readwrite'); t2.objectStore('scores').delete(item.id); t2.oncomplete = refreshLib; };
+          d.append(ob, dbBtn); grid.appendChild(d);
         });
-      } catch (e) {}
+      } catch(e){}
     }
 
     document.getElementById('saveCurrentBtn').onclick = async () => {
       try {
-        const db = await openLibraryDB();
-        const tx = db.transaction('scores', 'readwrite');
+        const db = await openDB();
+        const tx = db.transaction('scores','readwrite');
         tx.objectStore('scores').add({
           name: st.currentFileName || document.getElementById('docTitle').textContent,
-          mimeType: st.currentFileBlob?.type || '',
-          fileBlob: st.currentFileBlob || null,
-          scoreData: st.score,
-          bpm: st.bpm,
-          instrument: instSelect.value,
-          savedAt: Date.now()
+          mimeType: st.currentFileBlob?.type||'', fileBlob: st.currentFileBlob||null,
+          scoreData: st.score, bpm: st.bpm, instrument: instSelect.value
         });
-        tx.oncomplete = () => {
-          refreshLibraryUI();
-          document.getElementById('engineStatusChip').textContent = 'Guardada en Biblioteca ✓';
-        };
-      } catch (e) {}
+        tx.oncomplete = () => { refreshLib(); document.getElementById('engineStatusChip').textContent = 'Guardada ✓'; };
+      } catch(e){}
     };
-
-    document.getElementById('toggleLibBtn').onclick = () => {
-      document.getElementById('libraryDrawer').classList.toggle('visible');
-      refreshLibraryUI();
-    };
+    document.getElementById('toggleLibBtn').onclick = () => { document.getElementById('libraryDrawer').classList.toggle('visible'); refreshLib(); };
     document.getElementById('closeLibBtn').onclick = () => document.getElementById('libraryDrawer').classList.remove('visible');
 
-    /* 5. Carga de Presets Iniciales (Flauta, Viola, Piano Eléctrico) */
-    function loadPreset(key) {
-      stop();
-      const p = PRESETS[key] || PRESETS.flauta;
-      st.mode = 'vector';
-      st.score = JSON.parse(JSON.stringify(p));
-      st.bpm = p.bpm;
-      st.currentFileBlob = null;
-      st.currentFileName = p.title;
-      instSelect.value = p.defaultInst;
-      document.getElementById('clefSelect').value = p.clef;
-      document.getElementById('keySigSelect').value = p.keySig;
-      document.getElementById('timeSigSelect').value = p.timeSig;
-      loadSoundFontInstrument(p.defaultInst);
+    function loadPreset(k) {
+      stop(); const p = PRESETS[k] || PRESETS.flauta;
+      st.mode = 'vector'; st.score = JSON.parse(JSON.stringify(p)); st.bpm = p.bpm;
+      st.currentFileBlob = null; st.currentFileName = p.title;
+      instSelect.value = p.defaultInst; document.getElementById('clefSelect').value = p.clef;
+      document.getElementById('keySigSelect').value = p.keySig; document.getElementById('timeSigSelect').value = p.timeSig;
+      loadSF(p.defaultInst);
       document.getElementById('bpmVal').textContent = st.bpm;
-      document.getElementById('docTitle').textContent = p.title;
-      document.getElementById('docSubtitle').textContent = p.subtitle;
-      document.getElementById('rasterStage').style.display = 'none';
-      document.getElementById('osmdContainer').style.display = 'none';
-      document.getElementById('vectorStage').style.display = 'block';
-      document.getElementById('pdfPageControls').style.display = 'none';
-      st.loopA = st.loopB = null;
-      updateLoopBtn();
-      renderVector();
-      updateReadout();
+      document.getElementById('docTitle').textContent = p.title; document.getElementById('docSubtitle').textContent = p.subtitle;
+      document.getElementById('rasterStage').style.display = 'none'; document.getElementById('osmdContainer').style.display = 'none';
+      document.getElementById('vectorStage').style.display = 'block'; document.getElementById('pdfPageControls').style.display = 'none';
+      st.loopA = st.loopB = null; updateLoopBtn(); renderVector(); updateReadout();
     }
 
-    /* 6. Renderizado Vectorial con Recuadro Azul por Compás y Sombra Naranja por Nota */
     function renderVector() {
-      const box = document.getElementById('vectorStage');
-      box.innerHTML = '';
-      if (!st.score) return;
+      const box = document.getElementById('vectorStage'); box.innerHTML = ''; if (!st.score) return;
       const ms = st.score.measures, ns = 'http://www.w3.org/2000/svg';
       for (let s = 0; s < ms.length; s += 4) {
-        const chunk = ms.slice(s, s + 4), svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('viewBox', '0 0 900 136');
-        svg.setAttribute('height', '136');
-        svg.classList.add('vector-system');
+        const chunk = ms.slice(s, s+4), svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox','0 0 900 136'); svg.setAttribute('height','136'); svg.classList.add('vector-system');
         for (let l = 0; l < 5; l++) {
-          const ln = document.createElementNS(ns, 'line'), y = 40 + l * 11;
-          ln.setAttribute('x1', '16'); ln.setAttribute('x2', '884'); ln.setAttribute('y1', y); ln.setAttribute('y2', y);
-          ln.setAttribute('stroke', '#334155'); ln.setAttribute('stroke-width', '1.2');
-          svg.appendChild(ln);
+          const ln = document.createElementNS(ns,'line'), y = 40 + l*11;
+          ln.setAttribute('x1','16'); ln.setAttribute('x2','884'); ln.setAttribute('y1',y); ln.setAttribute('y2',y);
+          ln.setAttribute('stroke','#334155'); ln.setAttribute('stroke-width','1.2'); svg.appendChild(ln);
         }
-        const cl = document.createElementNS(ns, 'text');
-        cl.setAttribute('x', '22'); cl.setAttribute('y', '76'); cl.setAttribute('font-size', '42'); cl.setAttribute('fill', '#0f172a');
-        cl.textContent = st.score.clef === 'alto' ? '𝄡' : st.score.clef === 'bass' ? '𝄢' : '𝄞';
-        svg.appendChild(cl);
+        const cl = document.createElementNS(ns,'text'); cl.setAttribute('x','22'); cl.setAttribute('y','76'); cl.setAttribute('font-size','42');
+        cl.textContent = st.score.clef==='alto'?'𝄡':st.score.clef==='bass'?'𝄢':'𝄞'; svg.appendChild(cl);
 
         const mW = 815 / chunk.length;
         chunk.forEach((m, i) => {
-          const gIdx = s + i, x0 = 65 + i * mW;
-          const isCurMeasure = st.mIdx === gIdx;
-          const inL = st.loopA !== null && gIdx >= Math.min(st.loopA, st.loopB ?? st.loopA) && gIdx <= Math.max(st.loopA, st.loopB ?? st.loopA);
+          const gIdx = s+i, x0 = 65 + i*mW, isCurM = st.mIdx === gIdx;
+          const inL = st.loopA!==null && gIdx>=Math.min(st.loopA,st.loopB??st.loopA) && gIdx<=Math.max(st.loopA,st.loopB??st.loopA);
+          const r = document.createElementNS(ns,'rect');
+          r.setAttribute('x',x0+2); r.setAttribute('y','18'); r.setAttribute('width',mW-4); r.setAttribute('height','92'); r.setAttribute('rx','7');
+          r.setAttribute('fill', isCurM?'rgba(37,99,235,0.08)':inL?'rgba(37,99,235,0.12)':'transparent');
+          r.setAttribute('stroke', isCurM?'#2563eb':inL?'#60a5fa':'transparent'); r.setAttribute('stroke-width', isCurM?'2.2':'1.2');
+          r.style.cursor = 'pointer'; r.onclick = () => toggleLoop(gIdx); svg.appendChild(r);
 
-          /* Recuadro azul por compás */
-          const r = document.createElementNS(ns, 'rect');
-          r.setAttribute('x', x0 + 2); r.setAttribute('y', '18'); r.setAttribute('width', mW - 4); r.setAttribute('height', '92'); r.setAttribute('rx', '7');
-          r.setAttribute('fill', isCurMeasure ? 'rgba(37,99,235,0.08)' : inL ? 'rgba(37,99,235,0.12)' : 'transparent');
-          r.setAttribute('stroke', isCurMeasure ? '#2563eb' : inL ? '#60a5fa' : 'transparent');
-          r.setAttribute('stroke-width', isCurMeasure ? '2.2' : '1.2');
-          r.style.cursor = 'pointer';
-          r.onclick = () => toggleLoop(gIdx);
-          svg.appendChild(r);
+          const bar = document.createElementNS(ns,'line');
+          bar.setAttribute('x1',x0+mW); bar.setAttribute('x2',x0+mW); bar.setAttribute('y1','40'); bar.setAttribute('y2','84');
+          bar.setAttribute('stroke','#0f172a'); bar.setAttribute('stroke-width','1.5'); svg.appendChild(bar);
 
-          const bar = document.createElementNS(ns, 'line');
-          bar.setAttribute('x1', x0 + mW); bar.setAttribute('x2', x0 + mW); bar.setAttribute('y1', '40'); bar.setAttribute('y2', '84');
-          bar.setAttribute('stroke', '#0f172a'); bar.setAttribute('stroke-width', '1.5');
-          svg.appendChild(bar);
-
-          let cb = 0, tb = m.notes.reduce((a, b) => a + b.beats, 0) || 4;
+          let cb = 0, tb = m.notes.reduce((a,b)=>a+b.beats,0)||4;
           m.notes.forEach((ev, ei) => {
-            const nx = x0 + 20 + (cb / tb) * (mW - 36);
-            const curNote = isCurMeasure && st.eIdx === ei;
-
-            /* Sombra naranja sobre cada nota o silencio activo */
-            if (curNote) {
-              const hl = document.createElementNS(ns, 'rect');
-              hl.setAttribute('x', nx - 13); hl.setAttribute('y', '24'); hl.setAttribute('width', '26'); hl.setAttribute('height', '80'); hl.setAttribute('rx', '6');
-              hl.setAttribute('fill', 'rgba(249,115,22,0.34)');
-              hl.setAttribute('stroke', '#f97316');
-              hl.setAttribute('stroke-width', '1.8');
-              svg.appendChild(hl);
+            const nx = x0 + 20 + (cb/tb)*(mW-36), curN = isCurM && st.eIdx === ei;
+            if (curN) {
+              const hl = document.createElementNS(ns,'rect');
+              hl.setAttribute('x',nx-13); hl.setAttribute('y','24'); hl.setAttribute('width','26'); hl.setAttribute('height','80'); hl.setAttribute('rx','6');
+              hl.setAttribute('fill','rgba(249,115,22,0.34)'); hl.setAttribute('stroke','#f97316'); hl.setAttribute('stroke-width','1.8'); svg.appendChild(hl);
             }
-
             if (ev.isRest) {
-              const rt = document.createElementNS(ns, 'text');
-              rt.setAttribute('x', nx - 6); rt.setAttribute('y', '66'); rt.setAttribute('font-size', '22');
-              rt.setAttribute('fill', curNote ? '#c2410c' : '#334155');
-              rt.textContent = ev.beats >= 4 ? '𝄻' : ev.beats >= 2 ? '𝄼' : '𝄽';
-              svg.appendChild(rt);
+              const rt = document.createElementNS(ns,'text'); rt.setAttribute('x',nx-6); rt.setAttribute('y','66'); rt.setAttribute('font-size','22');
+              rt.setAttribute('fill',curN?'#c2410c':'#334155'); rt.textContent = ev.beats>=4?'𝄻':ev.beats>=2?'𝄼':'𝄽'; svg.appendChild(rt);
             } else {
-              const ref = st.score.clef === 'alto' ? 60 : st.score.clef === 'bass' ? 50 : 71;
-              const ny = 62 - (ev.midi + st.oct * 12 - ref) * 3.2;
-              const col = ev.st === 'hit' ? '#10b981' : ev.st === 'miss' ? '#ef4444' : curNote ? '#ea580c' : '#0f172a';
-              const hd = document.createElementNS(ns, 'ellipse');
-              hd.setAttribute('cx', nx); hd.setAttribute('cy', ny); hd.setAttribute('rx', '6.2'); hd.setAttribute('ry', '4.6');
-              hd.setAttribute('transform', `rotate(-18 ${nx} ${ny})`);
-              hd.setAttribute('fill', ev.beats >= 2 ? '#fff' : col);
-              hd.setAttribute('stroke', col);
-              hd.setAttribute('stroke-width', '2');
-              svg.appendChild(hd);
-
+              const ref = st.score.clef==='alto'?60:st.score.clef==='bass'?50:71;
+              const ny = 62 - (ev.midi + st.oct*12 - ref)*3.2;
+              const col = ev.st==='hit'?'#10b981':ev.st==='miss'?'#ef4444':curN?'#ea580c':'#0f172a';
+              const hd = document.createElementNS(ns,'ellipse');
+              hd.setAttribute('cx',nx); hd.setAttribute('cy',ny); hd.setAttribute('rx','6.2'); hd.setAttribute('ry','4.6');
+              hd.setAttribute('transform',`rotate(-18 ${nx} ${ny})`); hd.setAttribute('fill',ev.beats>=2?'#fff':col);
+              hd.setAttribute('stroke',col); hd.setAttribute('stroke-width','2'); svg.appendChild(hd);
               if (ev.accent) {
-                const ac = document.createElementNS(ns, 'text');
-                ac.setAttribute('x', nx - 4); ac.setAttribute('y', ny > 62 ? ny + 16 : ny - 10);
-                ac.setAttribute('font-size', '13'); ac.setAttribute('font-weight', '800'); ac.setAttribute('fill', col);
-                ac.textContent = '>';
-                svg.appendChild(ac);
+                const ac = document.createElementNS(ns,'text'); ac.setAttribute('x',nx-4); ac.setAttribute('y',ny>62?ny+16:ny-10);
+                ac.setAttribute('font-size','13'); ac.setAttribute('font-weight','800'); ac.setAttribute('fill',col); ac.textContent = '>'; svg.appendChild(ac);
               }
-
               if (ev.beats < 4) {
-                const sm = document.createElementNS(ns, 'line'), up = ny >= 62;
-                sm.setAttribute('x1', up ? nx + 5.5 : nx - 5.5); sm.setAttribute('x2', up ? nx + 5.5 : nx - 5.5);
-                sm.setAttribute('y1', ny); sm.setAttribute('y2', up ? ny - 28 : ny + 28);
-                sm.setAttribute('stroke', col); sm.setAttribute('stroke-width', '1.6');
-                svg.appendChild(sm);
+                const sm = document.createElementNS(ns,'line'), up = ny >= 62;
+                sm.setAttribute('x1',up?nx+5.5:nx-5.5); sm.setAttribute('x2',up?nx+5.5:nx-5.5);
+                sm.setAttribute('y1',ny); sm.setAttribute('y2',up?ny-28:ny+28); sm.setAttribute('stroke',col); sm.setAttribute('stroke-width','1.6'); svg.appendChild(sm);
               }
             }
             cb += ev.beats;
@@ -717,79 +411,54 @@
       }
     }
 
-    /* 7. Apertura de Archivos: PDF, Imagen, Foto, .MXL, .XML, .MusicXML, .MID */
-    document.getElementById('fileInput').onchange = (e) => e.target.files[0] && openFile(e.target.files[0]);
-    document.getElementById('cameraInput').onchange = (e) => e.target.files[0] && openFile(e.target.files[0]);
+    document.getElementById('fileInput').onchange = e => e.target.files[0] && openFile(e.target.files[0]);
+    document.getElementById('cameraInput').onchange = e => e.target.files[0] && openFile(e.target.files[0]);
 
     async function openFile(file) {
-      stop();
-      st.currentFileBlob = file;
-      st.currentFileName = file.name;
-      await loadSoundFontInstrument(instSelect.value);
-      const n = file.name.toLowerCase();
-      st.loopA = st.loopB = null;
-      updateLoopBtn();
+      stop(); st.currentFileBlob = file; st.currentFileName = file.name;
+      await loadSF(instSelect.value);
+      const n = file.name.toLowerCase(); st.loopA = st.loopB = null; updateLoopBtn();
 
       if (n.endsWith('.pdf')) {
         st.pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        st.pages = st.pdf.numPages;
-        st.page = 1;
-        st.mode = 'raster';
-        document.getElementById('docTitle').textContent = file.name.replace(/\.pdf$/i, '');
+        st.pages = st.pdf.numPages; st.page = 1; st.mode = 'raster';
+        document.getElementById('docTitle').textContent = file.name.replace(/\.pdf$/i,'');
         document.getElementById('docSubtitle').textContent = 'Lectura Óptica Inteligente · Recuadro Azul por Compás + Sombra Naranja por Nota';
-        document.getElementById('vectorStage').style.display = 'none';
-        document.getElementById('osmdContainer').style.display = 'none';
+        document.getElementById('vectorStage').style.display = 'none'; document.getElementById('osmdContainer').style.display = 'none';
         document.getElementById('rasterStage').style.display = 'block';
         document.getElementById('pdfPageControls').style.display = st.pages > 1 ? 'inline-flex' : 'none';
         await renderPdf(1);
       } else if (file.type.startsWith('image/')) {
-        st.pdf = null;
-        st.mode = 'raster';
+        st.pdf = null; st.mode = 'raster';
         document.getElementById('docTitle').textContent = file.name;
         document.getElementById('docSubtitle').textContent = 'Lectura desde Imagen/Foto · Audio Acústico Real';
-        document.getElementById('vectorStage').style.display = 'none';
-        document.getElementById('osmdContainer').style.display = 'none';
-        document.getElementById('rasterStage').style.display = 'block';
-        document.getElementById('pdfPageControls').style.display = 'none';
+        document.getElementById('vectorStage').style.display = 'none'; document.getElementById('osmdContainer').style.display = 'none';
+        document.getElementById('rasterStage').style.display = 'block'; document.getElementById('pdfPageControls').style.display = 'none';
         const img = new Image();
         img.onload = () => {
-          const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas');
-          const sc = Math.min(2, 1600 / img.width);
-          c.width = o.width = Math.round(img.width * sc);
-          c.height = o.height = Math.round(img.height * sc);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          analyzeRasterScore(c);
+          const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas'), sc = Math.min(2, 1600/img.width);
+          c.width = o.width = Math.round(img.width*sc); c.height = o.height = Math.round(img.height*sc);
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height); analyzeRaster(c);
         };
         img.src = URL.createObjectURL(file);
       } else {
-        const parsed = await parseStructuredScore(file);
+        const parsed = await parseStructured(file);
         if (parsed) {
           st.score = parsed;
           document.getElementById('docTitle').textContent = parsed.title || file.name;
           document.getElementById('docSubtitle').textContent = `Grabado Profesional · ${parsed.measures.length} compases · Audio Acústico Real`;
-          document.getElementById('rasterStage').style.display = 'none';
-          document.getElementById('pdfPageControls').style.display = 'none';
-
+          document.getElementById('rasterStage').style.display = 'none'; document.getElementById('pdfPageControls').style.display = 'none';
           if (parsed.rawXml && window.opensheetmusicdisplay) {
-            st.mode = 'osmd';
-            document.getElementById('vectorStage').style.display = 'none';
-            const osmdDiv = document.getElementById('osmdContainer');
-            osmdDiv.style.display = 'block';
-            osmdDiv.innerHTML = '';
-            st.osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdDiv, {
-              autoResize: true,
-              drawTitle: false,
-              followCursor: true,
-              cursorsOptions: [{ type: 0, color: '#f97316', alpha: 0.45, follow: true }]
+            st.mode = 'osmd'; document.getElementById('vectorStage').style.display = 'none';
+            const d = document.getElementById('osmdContainer'); d.style.display = 'block'; d.innerHTML = '';
+            st.osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(d, {
+              autoResize:true, drawTitle:false, followCursor:true,
+              cursorsOptions:[{type:0, color:'#f97316', alpha:0.45, follow:true}]
             });
-            await st.osmd.load(parsed.rawXml);
-            st.osmd.render();
-            st.osmd.cursor.show();
+            await st.osmd.load(parsed.rawXml); st.osmd.render(); st.osmd.cursor.show();
           } else {
-            st.mode = 'vector';
-            document.getElementById('osmdContainer').style.display = 'none';
-            document.getElementById('vectorStage').style.display = 'block';
-            renderVector();
+            st.mode = 'vector'; document.getElementById('osmdContainer').style.display = 'none';
+            document.getElementById('vectorStage').style.display = 'block'; renderVector();
           }
           document.getElementById('engineStatusChip').textContent = `Exacto · ${parsed.measures.length} compases`;
           updateReadout();
@@ -799,573 +468,350 @@
 
     async function renderPdf(num) {
       document.getElementById('pageIndicator').textContent = `${num}/${st.pages}`;
-      const pg = await st.pdf.getPage(num), vp = pg.getViewport({ scale: 2.0 });
+      const pg = await st.pdf.getPage(num), vp = pg.getViewport({ scale:2.0 });
       const c = document.getElementById('pageCanvas'), o = document.getElementById('overlayCanvas');
-      c.width = o.width = Math.floor(vp.width);
-      c.height = o.height = Math.floor(vp.height);
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      analyzeRasterScore(c);
+      c.width = o.width = Math.floor(vp.width); c.height = o.height = Math.floor(vp.height);
+      await pg.render({ canvasContext:c.getContext('2d'), viewport:vp }).promise;
+      analyzeRaster(c);
     }
 
-    /* 8. Motor OMR Local Inteligente: Distingue notas, silencios y acentos sin sonar símbolos externos */
-    function analyzeRasterScore(canvas) {
-      const w = canvas.width, h = canvas.height;
-      const data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
-      const lum = new Uint8Array(w * h);
-      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-        lum[p] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+    function analyzeRaster(canvas) {
+      const w = canvas.width, h = canvas.height, data = canvas.getContext('2d').getImageData(0,0,w,h).data;
+      const lum = new Uint8Array(w*h);
+      for (let i=0, p=0; i<data.length; i+=4, p++) lum[p] = (data[i]*77 + data[i+1]*150 + data[i+2]*29) >> 8;
+
+      const xStart = Math.floor(w*0.04), xEnd = Math.floor(w*0.96), thr = Math.floor((xEnd-xStart)*0.28);
+      const raw = []; let inP = false, pSt = 0;
+      for (let y=1; y<h-1; y++) {
+        let c = 0, off = y*w;
+        for (let x=xStart; x<xEnd; x++) if (lum[off+x] < 195) c++;
+        if (c >= thr && !inP) { inP = true; pSt = y; }
+        else if (c < thr && inP) { inP = false; if (y-pSt <= Math.max(10, Math.floor(h*0.01))) raw.push((pSt+y-1)/2); }
       }
 
-      const xStart = Math.floor(w * 0.04), xEnd = Math.floor(w * 0.96);
-      const lineThreshold = Math.floor((xEnd - xStart) * 0.28);
-      const rawLines = [];
-      let inPeak = false, peakStart = 0;
-
-      for (let y = 1; y < h - 1; y++) {
-        let c = 0, off = y * w;
-        for (let x = xStart; x < xEnd; x++) if (lum[off + x] < 195) c++;
-        if (c >= lineThreshold && !inPeak) { inPeak = true; peakStart = y; }
-        else if (c < lineThreshold && inPeak) {
-          inPeak = false;
-          if (y - peakStart <= Math.max(10, Math.floor(h * 0.01))) rawLines.push((peakStart + y - 1) / 2);
-        }
-      }
-
-      const systems = [];
-      let idx = 0;
-      while (idx + 4 < rawLines.length) {
-        const g = rawLines.slice(idx, idx + 5);
-        const sps = [g[1] - g[0], g[2] - g[1], g[3] - g[2], g[4] - g[3]];
-        const avg = sps.reduce((a, b) => a + b, 0) / 4;
-        if (avg >= 5 && avg <= 75 && sps.every((s) => Math.abs(s - avg) <= avg * 0.35)) {
-          systems.push({ lines: g, top: g[0], bottom: g[4], spacing: avg });
-          idx += 5;
-        } else idx += 1;
+      const sysList = []; let idx = 0;
+      while (idx + 4 < raw.length) {
+        const g = raw.slice(idx, idx+5), sps = [g[1]-g[0],g[2]-g[1],g[3]-g[2],g[4]-g[3]], avg = sps.reduce((a,b)=>a+b,0)/4;
+        if (avg >= 5 && avg <= 75 && sps.every(s => Math.abs(s-avg) <= avg*0.35)) { sysList.push({ lines:g, top:g[0], bottom:g[4], spacing:avg }); idx += 5; }
+        else idx += 1;
       }
 
       const clef = document.getElementById('clefSelect').value;
-      const clefBaseMidi = clef === 'alto' ? 60 : clef === 'bass' ? 50 : 71;
+      const baseMidi = clef==='alto'?60:clef==='bass'?50:71;
       const kVal = +document.getElementById('keySigSelect').value || 0;
-      const keyMap = [0, 0, 0, 0, 0, 0, 0];
-      const sharps = [3, 0, 4, 1, 5, 2, 6], flats = [6, 2, 5, 1, 4, 0, 3];
-      if (kVal > 0) for (let i = 0; i < Math.min(7, kVal); i++) keyMap[sharps[i]] = 1;
-      else if (kVal < 0) for (let i = 0; i < Math.min(7, -kVal); i++) keyMap[flats[i]] = -1;
+      const keyMap = [0,0,0,0,0,0,0], sharps = [3,0,4,1,5,2,6], flats = [6,2,5,1,4,0,3];
+      if (kVal > 0) for (let i=0; i<Math.min(7,kVal); i++) keyMap[sharps[i]] = 1;
+      else if (kVal < 0) for (let i=0; i<Math.min(7,-kVal); i++) keyMap[flats[i]] = -1;
 
-      const beatsPerM = +document.getElementById('timeSigSelect').value || 4;
-      st.rasterFlat = [];
-      const builtMeasures = [];
+      const bpmM = +document.getElementById('timeSigSelect').value || 4;
+      st.rasterFlat = []; const built = [];
 
-      systems.forEach((sys, si) => {
+      sysList.forEach((sys, si) => {
         const sp = sys.spacing, staffH = sys.bottom - sys.top;
-        const yTop = Math.max(0, Math.floor(sys.top - sp * 3.0));
-        const yBottom = Math.min(h - 1, Math.floor(sys.bottom + sp * 3.0));
-
+        const yTop = Math.max(0, Math.floor(sys.top - sp*3.0)), yBottom = Math.min(h-1, Math.floor(sys.bottom + sp*3.0));
         let leftX = xStart, rightX = xEnd;
-        for (let x = Math.floor(w * 0.02); x < Math.floor(w * 0.45); x++) {
-          let dk = 0;
-          for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) if (lum[y * w + x] < 185) dk++;
-          if (dk >= staffH * 0.5) { leftX = x; break; }
+        for (let x=Math.floor(w*0.02); x<Math.floor(w*0.45); x++) {
+          let dk = 0; for (let y=Math.floor(sys.top); y<=Math.ceil(sys.bottom); y++) if (lum[y*w+x]<185) dk++;
+          if (dk >= staffH*0.5) { leftX = x; break; }
         }
-        for (let x = Math.floor(w * 0.98); x > Math.floor(w * 0.55); x--) {
-          let dk = 0;
-          for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) if (lum[y * w + x] < 185) dk++;
-          if (dk >= staffH * 0.5) { rightX = x; break; }
+        for (let x=Math.floor(w*0.98); x>Math.floor(w*0.55); x--) {
+          let dk = 0; for (let y=Math.floor(sys.top); y<=Math.ceil(sys.bottom); y++) if (lum[y*w+x]<185) dk++;
+          if (dk >= staffH*0.5) { rightX = x; break; }
         }
-
-        // Zona protegida de encabezado (clave + armadura + cifra de compás) para que nunca suenen
-        const headerSkip = sp * (si === 0 ? (8.0 + Math.abs(kVal) * 1.15) : (4.3 + Math.abs(kVal) * 1.15));
-        const startX = Math.min(rightX - 40, Math.floor(leftX + headerSkip));
-        const barXs = [startX], minGap = Math.max(32, Math.floor(sp * 4.5));
-
-        for (let x = startX + minGap; x < rightX - 10; x++) {
-          let px = 0;
-          for (let y = Math.floor(sys.top + 1); y <= Math.ceil(sys.bottom - 1); y++) if (lum[y * w + x] < 175) px++;
-          if (px >= staffH * 0.85) {
-            let lInk = 0, rInk = 0;
-            for (let y = Math.floor(sys.top); y <= Math.ceil(sys.bottom); y++) {
-              if (lum[y * w + Math.max(0, x - 4)] < 175) lInk++;
-              if (lum[y * w + Math.min(w - 1, x + 4)] < 175) rInk++;
+        const skip = sp * (si===0 ? (8.0 + Math.abs(kVal)*1.15) : (4.3 + Math.abs(kVal)*1.15));
+        const startX = Math.min(rightX-40, Math.floor(leftX + skip));
+        const barXs = [startX], minGap = Math.max(32, Math.floor(sp*4.5));
+        for (let x=startX+minGap; x<rightX-10; x++) {
+          let px = 0; for (let y=Math.floor(sys.top+1); y<=Math.ceil(sys.bottom-1); y++) if (lum[y*w+x]<175) px++;
+          if (px >= staffH*0.85) {
+            let lI = 0, rI = 0;
+            for (let y=Math.floor(sys.top); y<=Math.ceil(sys.bottom); y++) {
+              if (lum[y*w+Math.max(0,x-4)]<175) lI++; if (lum[y*w+Math.min(w-1,x+4)]<175) rI++;
             }
-            if (lInk < staffH * 0.45 && rInk < staffH * 0.45) { barXs.push(x); x += minGap; }
+            if (lI < staffH*0.45 && rI < staffH*0.45) { barXs.push(x); x += minGap; }
           }
         }
         barXs.push(rightX);
-
-        for (let m = 0; m < barXs.length - 1; m++) {
-          const m1 = barXs[m] + 4, m2 = barXs[m + 1] - 4;
-          if (m2 - m1 < 18) continue;
-          const events = scanCleanMeasure(lum, w, h, m1, m2, sys, clefBaseMidi, keyMap, beatsPerM);
-          st.rasterFlat.push({ x1: barXs[m], x2: barXs[m + 1], yTop, yBottom, si, events });
-          builtMeasures.push({ notes: events });
+        for (let m=0; m<barXs.length-1; m++) {
+          const m1 = barXs[m]+4, m2 = barXs[m+1]-4; if (m2-m1 < 18) continue;
+          const evs = scanMeasure(lum, w, h, m1, m2, sys, baseMidi, keyMap, bpmM);
+          st.rasterFlat.push({ x1:barXs[m], x2:barXs[m+1], yTop, yBottom, si, events:evs });
+          built.push({ notes:evs });
         }
       });
 
-      st.score = { title: document.getElementById('docTitle').textContent, clef, bpm: st.bpm, measures: builtMeasures };
-      st.mIdx = 0;
-      st.eIdx = 0;
+      st.score = { title:document.getElementById('docTitle').textContent, clef, bpm:st.bpm, measures:built };
+      st.mIdx = 0; st.eIdx = 0;
       document.getElementById('engineStatusChip').textContent = `OMR Calibrado · ${st.rasterFlat.length} compases`;
-      updateReadout();
-      drawOverlay();
+      updateReadout(); drawOverlay();
     }
 
-    function scanCleanMeasure(lum, w, h, x1, x2, sys, baseMidi, keyMap, beatsPerM) {
-      const sp = sys.spacing, half = sp / 2, cY = sys.lines[2];
-      const rx = Math.max(3, Math.round(sp * 0.46)), ry = Math.max(2, Math.round(sp * 0.35));
-      const cands = [], stepX = Math.max(2, Math.floor(sp * 0.25));
+    function scanMeasure(lum, w, h, x1, x2, sys, baseMidi, keyMap, bpmM) {
+      const sp = sys.spacing, half = sp/2, cY = sys.lines[2];
+      const rx = Math.max(3, Math.round(sp*0.46)), ry = Math.max(2, Math.round(sp*0.35));
+      const cands = [], stepX = Math.max(2, Math.floor(sp*0.25));
 
-      for (let x = x1 + rx + 4; x <= x2 - rx - 4; x += stepX) {
+      for (let x=x1+rx+4; x<=x2-rx-4; x+=stepX) {
         let bestSc = 0, bestSt = null, hollow = false;
-        // Rango interno del pentagrama (-6 a +7) para ignorar marcas textuales (mp, mf) o números externos
-        for (let step = -6; step <= 7; step++) {
-          const cy = Math.round(cY - step * half);
-          if (cy - ry < 1 || cy + ry >= h - 1) continue;
-          let rDk = 0, rTot = 0, cDk = 0, cTot = 0;
-          for (let dy = -ry; dy <= ry; dy++) {
-            for (let dx = -rx; dx <= rx; dx++) {
-              const nm = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-              if (nm > 1.0) continue;
-              const dk = lum[(cy + dy) * w + (x + dx)] < 155;
-              if (nm <= 0.38) { cTot++; if (dk) cDk++; } else { rTot++; if (dk) rDk++; }
-            }
+        for (let step=-6; step<=7; step++) {
+          const cy = Math.round(cY - step*half); if (cy-ry<1 || cy+ry>=h-1) continue;
+          let rD=0, rT=0, cD=0, cT=0;
+          for (let dy=-ry; dy<=ry; dy++) for (let dx=-rx; dx<=rx; dx++) {
+            const nm = (dx*dx)/(rx*rx) + (dy*dy)/(ry*ry); if (nm>1) continue;
+            const dk = lum[(cy+dy)*w+(x+dx)] < 155;
+            if (nm<=0.38) { cT++; if (dk) cD++; } else { rT++; if (dk) rD++; }
           }
-          const rR = rTot ? rDk / rTot : 0, cR = cTot ? cDk / cTot : 0;
-          const holl = rR > 0.58 && cR < 0.45;
-          const fill = rR > 0.75 && cR >= 0.75;
-          if (fill || holl) {
-            const sc = holl ? rR + (1 - cR) * 0.95 : rR + cR;
-            if (sc > bestSc) { bestSc = sc; bestSt = step; hollow = holl; }
-          }
+          const rR = rT?rD/rT:0, cR = cT?cD/cT:0, holl = rR>0.58 && cR<0.45, fill = rR>0.75 && cR>=0.75;
+          if (fill || holl) { const sc = holl ? rR+(1-cR)*0.95 : rR+cR; if (sc>bestSc) { bestSc=sc; bestSt=step; hollow=holl; } }
         }
         if (bestSt !== null && bestSc > 1.38) {
-          const cy = Math.round(cY - bestSt * half);
-          // Verificar presencia de acento (>) justo encima o debajo de la cabeza de nota
-          let hasAccent = false;
-          const ay = cy > cY ? cy + Math.round(sp * 1.1) : cy - Math.round(sp * 1.1);
-          if (ay >= 2 && ay < h - 2) {
-            let accInk = 0;
-            for (let dx = -rx; dx <= rx; dx++) {
-              if (x + dx >= 0 && x + dx < w && lum[ay * w + (x + dx)] < 155) accInk++;
-            }
-            if (accInk >= rx && accInk <= rx * 1.8) hasAccent = true;
+          const cy = Math.round(cY - bestSt*half);
+          let hasAcc = false; const ay = cy>cY ? cy+Math.round(sp*1.1) : cy-Math.round(sp*1.1);
+          if (ay>=2 && ay<h-2) {
+            let aI = 0; for (let dx=-rx; dx<=rx; dx++) if (x+dx>=0 && x+dx<w && lum[ay*w+(x+dx)]<155) aI++;
+            if (aI>=rx && aI<=rx*1.8) hasAcc = true;
           }
-          cands.push({ x, step: bestSt, hollow, accent: hasAccent });
-          x += Math.max(8, Math.floor(sp * 1.6));
+          cands.push({ x, step:bestSt, hollow, accent:hasAcc });
+          x += Math.max(8, Math.floor(sp*1.6));
         }
       }
 
-      // Si el compás está vacío o solo contiene un silencio de compás, avanza en silencio sin sonar
-      if (!cands.length) return [{ isRest: true, beats: beatsPerM, midi: null, xRatio: 0.45 }];
-
-      const mw = Math.max(1, x2 - x1), evs = [];
-      const offsets = [0, 2, 4, 5, 7, 9, 11];
-
-      // Silencio inicial si hay pausa escrita antes de la primera figura
-      if (cands[0].x - x1 > sp * 2.5) {
-        const lead = Math.max(0.5, Math.round(((cands[0].x - x1) / mw) * beatsPerM * 2) / 2);
-        evs.push({ isRest: true, beats: Math.min(beatsPerM - 1, lead), midi: null, xRatio: 0.08 });
+      if (!cands.length) return [{ isRest:true, beats:bpmM, midi:null, xRatio:0.45 }];
+      const mw = Math.max(1, x2-x1), evs = [], offsets = [0,2,4,5,7,9,11];
+      if (cands[0].x - x1 > sp*2.5) {
+        const lead = Math.max(0.5, Math.round(((cands[0].x-x1)/mw)*bpmM*2)/2);
+        evs.push({ isRest:true, beats:Math.min(bpmM-1, lead), midi:null, xRatio:0.08 });
       }
-
       cands.forEach((c, i) => {
-        const nextX = i < cands.length - 1 ? cands[i + 1].x : x2;
-        const gapPx = nextX - c.x;
-        const propBeats = (gapPx / mw) * beatsPerM;
-
-        // Si hay un hueco grande entre dos notas, se inserta un silencio intermedio en vez de alargar notas falsas
-        let dur = Math.max(0.5, Math.round(propBeats * 2) / 2);
-        if (c.hollow && dur < 2) dur = 2;
-        if (!c.hollow && dur > 1.5) dur = 1.5;
-
-        const deg = 6 + c.step, octOff = Math.floor(deg / 7), degOct = ((deg % 7) + 7) % 7;
-        const midi = (baseMidi - 11) + octOff * 12 + offsets[degOct] + (keyMap[degOct] || 0) + st.oct * 12;
-
-        evs.push({
-          isRest: false,
-          beats: dur,
-          midi,
-          accent: c.accent,
-          xRatio: Math.min(0.94, Math.max(0.06, (c.x - x1) / mw))
-        });
-
-        if (!c.hollow && propBeats > 2.4 && i < cands.length - 1) {
-          evs.push({
-            isRest: true,
-            beats: 1.0,
-            midi: null,
-            xRatio: Math.min(0.95, ((c.x + gapPx * 0.55) - x1) / mw)
-          });
+        const nextX = i<cands.length-1 ? cands[i+1].x : x2, gapPx = nextX - c.x, prop = (gapPx/mw)*bpmM;
+        let dur = Math.max(0.5, Math.round(prop*2)/2);
+        if (c.hollow && dur<2) dur = 2; if (!c.hollow && dur>1.5) dur = 1.5;
+        const deg = 6+c.step, octO = Math.floor(deg/7), degO = ((deg%7)+7)%7;
+        const midi = (baseMidi-11) + octO*12 + offsets[degO] + (keyMap[degO]||0) + st.oct*12;
+        evs.push({ isRest:false, beats:dur, midi, accent:c.accent, xRatio:Math.min(0.94, Math.max(0.06, (c.x-x1)/mw)) });
+        if (!c.hollow && prop>2.4 && i<cands.length-1) {
+          evs.push({ isRest:true, beats:1.0, midi:null, xRatio:Math.min(0.95, ((c.x+gapPx*0.55)-x1)/mw) });
         }
       });
-
-      const sum = evs.reduce((a, b) => a + b.beats, 0);
-      if (sum > 0 && Math.abs(sum - beatsPerM) > 0.25) {
-        const factor = beatsPerM / sum;
-        evs.forEach((e) => { e.beats = Math.max(0.25, Math.round(e.beats * factor * 4) / 4); });
-      }
+      const sum = evs.reduce((a,b)=>a+b.beats,0);
+      if (sum>0 && Math.abs(sum-bpmM)>0.25) { const f = bpmM/sum; evs.forEach(e => { e.beats = Math.max(0.25, Math.round(e.beats*f*4)/4); }); }
       return evs;
     }
 
-    /* 9. Superposición Visual sobre PDF/Foto: Recuadro Azul por Compás + Sombra Naranja por Nota */
     function drawOverlay() {
       const o = document.getElementById('overlayCanvas'), ctx = o.getContext('2d');
-      ctx.clearRect(0, 0, o.width, o.height);
-
+      ctx.clearRect(0,0,o.width,o.height);
       st.rasterFlat.forEach((m, i) => {
-        const inL = st.loopA !== null && i >= Math.min(st.loopA, st.loopB ?? st.loopA) && i <= Math.max(st.loopA, st.loopB ?? st.loopA);
-        if (inL) {
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
-          ctx.fillRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
-        }
+        const inL = st.loopA!==null && i>=Math.min(st.loopA,st.loopB??st.loopA) && i<=Math.max(st.loopA,st.loopB??st.loopA);
+        if (inL) { ctx.fillStyle = 'rgba(37,99,235,0.12)'; ctx.fillRect(m.x1,m.yTop,m.x2-m.x1,m.yBottom-m.yTop); }
         if (i === st.mIdx) {
-          /* Recuadro Azul por Compás */
-          ctx.strokeStyle = '#2563eb';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.06)';
-          ctx.fillRect(m.x1, m.yTop, m.x2 - m.x1, m.yBottom - m.yTop);
-
-          /* Sombra Naranja que sigue cada nota */
-          const ev = m.events[st.eIdx] || m.events[0];
-          const cx = m.x1 + (ev ? ev.xRatio : 0.1) * (m.x2 - m.x1);
-          const noteBoxW = Math.max(18, Math.min(34, (m.x2 - m.x1) / Math.max(3, m.events.length * 1.4)));
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.36)';
-          ctx.fillRect(Math.max(m.x1, cx - noteBoxW * 0.5), m.yTop + 2, noteBoxW, m.yBottom - m.yTop - 4);
-          ctx.strokeStyle = '#ea580c';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(Math.max(m.x1, cx - noteBoxW * 0.5), m.yTop + 2, noteBoxW, m.yBottom - m.yTop - 4);
-
+          ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3; ctx.strokeRect(m.x1,m.yTop,m.x2-m.x1,m.yBottom-m.yTop);
+          ctx.fillStyle = 'rgba(37,99,235,0.06)'; ctx.fillRect(m.x1,m.yTop,m.x2-m.x1,m.yBottom-m.yTop);
+          const ev = m.events[st.eIdx] || m.events[0], cx = m.x1 + (ev?ev.xRatio:0.1)*(m.x2-m.x1);
+          const nbW = Math.max(18, Math.min(34, (m.x2-m.x1)/Math.max(3, m.events.length*1.4)));
+          ctx.fillStyle = 'rgba(249,115,22,0.36)'; ctx.fillRect(Math.max(m.x1, cx-nbW*0.5), m.yTop+2, nbW, m.yBottom-m.yTop-4);
+          ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2; ctx.strokeRect(Math.max(m.x1, cx-nbW*0.5), m.yTop+2, nbW, m.yBottom-m.yTop-4);
           if (st.playing && st.lastSys !== m.si) {
             st.lastSys = m.si;
-            const vp = document.getElementById('scoreViewport');
-            vp.scrollTo({ top: Math.max(0, o.getBoundingClientRect().height * (m.yTop / o.height) - 90), behavior: 'smooth' });
+            document.getElementById('scoreViewport').scrollTo({ top:Math.max(0, o.getBoundingClientRect().height*(m.yTop/o.height)-90), behavior:'smooth' });
           }
         }
       });
     }
 
-    document.getElementById('overlayCanvas').onclick = (e) => {
+    document.getElementById('overlayCanvas').onclick = e => {
       const o = document.getElementById('overlayCanvas'), r = o.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * o.width, y = ((e.clientY - r.top) / r.height) * o.height;
-      const idx = st.rasterFlat.findIndex((m) => x >= m.x1 && x <= m.x2 && y >= m.yTop && y <= m.yBottom);
+      const x = ((e.clientX-r.left)/r.width)*o.width, y = ((e.clientY-r.top)/r.height)*o.height;
+      const idx = st.rasterFlat.findIndex(m => x>=m.x1 && x<=m.x2 && y>=m.yTop && y<=m.yBottom);
       if (idx !== -1) toggleLoop(idx);
     };
 
     function toggleLoop(idx) {
-      if (st.loopA === null || (st.loopA !== null && st.loopB !== null)) { st.loopA = idx; st.loopB = null; }
-      else st.loopB = idx;
-      st.mIdx = Math.min(st.loopA, st.loopB ?? st.loopA);
-      st.eIdx = 0;
-      updateLoopBtn();
-      updateReadout();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
+      if (st.loopA===null || (st.loopA!==null && st.loopB!==null)) { st.loopA = idx; st.loopB = null; } else st.loopB = idx;
+      st.mIdx = Math.min(st.loopA, st.loopB??st.loopA); st.eIdx = 0; updateLoopBtn(); updateReadout();
+      if (st.mode==='vector') renderVector(); else if (st.mode==='raster') drawOverlay();
     }
 
     function updateLoopBtn() {
       const b = document.getElementById('clearLoopBtn');
-      if (st.loopA === null) { b.textContent = '🔁 Bucle: Todo'; b.classList.remove('btn-active'); }
-      else if (st.loopB === null) { b.textContent = `🔁 A=${st.loopA + 1} (elige B)`; b.classList.add('btn-active'); }
-      else { b.textContent = `🔁 C.${Math.min(st.loopA, st.loopB) + 1}–${Math.max(st.loopA, st.loopB) + 1} ✕`; b.classList.add('btn-active'); }
+      if (st.loopA===null) { b.textContent = '🔁 Bucle: Todo'; b.classList.remove('btn-active'); }
+      else if (st.loopB===null) { b.textContent = `🔁 A=${st.loopA+1} (elige B)`; b.classList.add('btn-active'); }
+      else { b.textContent = `🔁 C.${Math.min(st.loopA,st.loopB)+1}–${Math.max(st.loopA,st.loopB)+1} ✕`; b.classList.add('btn-active'); }
     }
+    document.getElementById('clearLoopBtn').onclick = () => { st.loopA=st.loopB=null; updateLoopBtn(); if (st.mode==='vector') renderVector(); else if (st.mode==='raster') drawOverlay(); };
 
-    document.getElementById('clearLoopBtn').onclick = () => {
-      st.loopA = st.loopB = null;
-      updateLoopBtn();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
-    };
-
-    /* 10. Exportador .MXL Propio Offline */
     document.getElementById('exportMxlBtn').onclick = async () => {
       if (!st.score?.measures?.length || !window.JSZip) return;
-      const steps = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'];
-      const alters = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+      const steps = ['C','C','D','D','E','F','F','G','G','A','A','B'], alters = [0,1,0,1,0,0,1,0,1,0,1,0];
       let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Instrumento</part-name></score-part></part-list><part id="P1">`;
       st.score.measures.forEach((m, mi) => {
-        xml += `<measure number="${mi + 1}">`;
-        if (mi === 0) {
-          xml += `<attributes><divisions>4</divisions><key><fifths>${document.getElementById('keySigSelect').value}</fifths></key><time><beats>${document.getElementById('timeSigSelect').value}</beats><beat-type>4</beat-type></time></attributes>`;
-        }
-        m.notes.forEach((n) => {
-          const dur = Math.max(1, Math.round((n.beats || 1) * 4));
-          if (n.isRest || n.midi == null) xml += `<note><rest/><duration>${dur}</duration></note>`;
-          else {
-            const pc = ((n.midi % 12) + 12) % 12, oct = Math.floor(n.midi / 12) - 1;
-            xml += `<note><pitch><step>${steps[pc]}</step>${alters[pc] ? '<alter>1</alter>' : ''}<octave>${oct}</octave></pitch><duration>${dur}</duration></note>`;
-          }
+        xml += `<measure number="${mi+1}">`;
+        if (mi===0) xml += `<attributes><divisions>4</divisions><key><fifths>${document.getElementById('keySigSelect').value}</fifths></key><time><beats>${document.getElementById('timeSigSelect').value}</beats><beat-type>4</beat-type></time></attributes>`;
+        m.notes.forEach(n => {
+          const dur = Math.max(1, Math.round((n.beats||1)*4));
+          if (n.isRest || n.midi==null) xml += `<note><rest/><duration>${dur}</duration></note>`;
+          else { const pc = ((n.midi%12)+12)%12, oct = Math.floor(n.midi/12)-1; xml += `<note><pitch><step>${steps[pc]}</step>${alters[pc]?'<alter>1</alter>':''}<octave>${oct}</octave></pitch><duration>${dur}</duration></note>`; }
         });
         xml += `</measure>`;
       });
       xml += `</part></score-partwise>`;
-
       const zip = new JSZip();
       zip.file('META-INF/container.xml', `<?xml version="1.0" encoding="UTF-8"?><container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>`);
       zip.file('score.xml', xml);
-      const blob = await zip.generateAsync({ type: 'blob' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${(st.score.title || 'partitura').replace(/[^a-z0-9_-]/gi, '_')}.mxl`;
-      a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await zip.generateAsync({type:'blob'}));
+      a.download = `${(st.score.title||'partitura').replace(/[^a-z0-9_-]/gi,'_')}.mxl`; a.click();
     };
 
-    /* 11. Lectura Exacta de .MXL, .XML, .MusicXML y .MID (Silencios + Acentos + Tempo) */
-    async function parseStructuredScore(file) {
+    async function parseStructured(file) {
       const n = file.name.toLowerCase();
       if (n.endsWith('.mid') || n.endsWith('.midi')) return parseMidi(new Uint8Array(await file.arrayBuffer()), file.name);
       let xml = '';
       if (n.endsWith('.mxl')) {
         const z = await JSZip.loadAsync(await file.arrayBuffer());
-        const k = Object.keys(z.files).find((f) => f.endsWith('.xml') && !f.includes('META-INF'));
+        const k = Object.keys(z.files).find(f => f.endsWith('.xml') && !f.includes('META-INF'));
         if (k) xml = await z.files[k].async('string');
       } else xml = await file.text();
       if (!xml) return null;
-
       const doc = new DOMParser().parseFromString(xml, 'application/xml');
       const div = +(doc.querySelector('divisions')?.textContent || 1);
-      const xmlTempo = +(doc.querySelector('sound[tempo]')?.getAttribute('tempo') || 0);
-      if (xmlTempo >= 40 && xmlTempo <= 240) {
-        st.bpm = Math.round(xmlTempo);
-        document.getElementById('bpmVal').textContent = st.bpm;
-      }
-
-      const map = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, measures = [];
-      doc.querySelectorAll('part:first-of-type > measure').forEach((m) => {
+      const xmlT = +(doc.querySelector('sound[tempo]')?.getAttribute('tempo') || 0);
+      if (xmlT>=40 && xmlT<=240) { st.bpm = Math.round(xmlT); document.getElementById('bpmVal').textContent = st.bpm; }
+      const map = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}, measures = [];
+      doc.querySelectorAll('part:first-of-type > measure').forEach(m => {
         const notes = [];
-        m.querySelectorAll('note').forEach((nd) => {
+        m.querySelectorAll('note').forEach(nd => {
           if (nd.querySelector('chord')) return;
-          const beats = Math.max(0.25, +(nd.querySelector('duration')?.textContent || div) / div);
-          if (nd.querySelector('rest')) {
-            notes.push({ isRest: true, beats });
-          } else {
-            const s = nd.querySelector('pitch > step')?.textContent || 'C';
-            const a = +(nd.querySelector('pitch > alter')?.textContent || 0);
-            const o = +(nd.querySelector('pitch > octave')?.textContent || 4);
-            const hasAccent = Boolean(nd.querySelector('articulations > accent, articulations > strong-accent'));
-            notes.push({ isRest: false, beats, midi: (o + 1) * 12 + (map[s] ?? 0) + a, accent: hasAccent });
+          const beats = Math.max(0.25, +(nd.querySelector('duration')?.textContent || div)/div);
+          if (nd.querySelector('rest')) notes.push({ isRest:true, beats });
+          else {
+            const s = nd.querySelector('pitch > step')?.textContent||'C', a = +(nd.querySelector('pitch > alter')?.textContent||0), o = +(nd.querySelector('pitch > octave')?.textContent||4);
+            notes.push({ isRest:false, beats, midi:(o+1)*12+(map[s]??0)+a, accent:Boolean(nd.querySelector('articulations > accent, articulations > strong-accent')) });
           }
         });
         if (notes.length) measures.push({ notes });
       });
-      return { title: doc.querySelector('work-title,movement-title')?.textContent || file.name, clef: 'treble', bpm: st.bpm, measures, rawXml: xml };
+      return { title:doc.querySelector('work-title,movement-title')?.textContent||file.name, clef:'treble', bpm:st.bpm, measures, rawXml:xml };
     }
 
     function parseMidi(bytes, title) {
-      const notes = [];
-      let i = 14;
-      while (i < bytes.length - 4) {
-        if (bytes[i] === 0x4d && bytes[i + 1] === 0x54 && bytes[i + 2] === 0x72 && bytes[i + 3] === 0x6b) {
-          const len = (bytes[i + 4] << 24) | (bytes[i + 5] << 16) | (bytes[i + 6] << 8) | bytes[i + 7];
-          let p = i + 8, end = Math.min(bytes.length, p + len), rs = 0;
+      const notes = []; let i = 14;
+      while (i < bytes.length-4) {
+        if (bytes[i]===0x4d && bytes[i+1]===0x54 && bytes[i+2]===0x72 && bytes[i+3]===0x6b) {
+          const len = (bytes[i+4]<<24)|(bytes[i+5]<<16)|(bytes[i+6]<<8)|bytes[i+7];
+          let p = i+8, end = Math.min(bytes.length, p+len), rs = 0;
           while (p < end) {
-            while (p < end && (bytes[p] & 0x80)) p++;
-            p++;
-            if (p >= end) break;
-            let s = bytes[p];
-            if (s < 0x80) s = rs;
-            else { rs = s; p++; }
-            const c = s & 0xf0;
-            if (c === 0x90 && p + 1 < end) {
-              if (bytes[p + 1] > 0) notes.push({ isRest: false, beats: 1, midi: bytes[p], accent: bytes[p + 1] > 105 });
-              p += 2;
-            } else if ([0x80, 0xa0, 0xb0, 0xe0].includes(c)) p += 2;
-            else if ([0xc0, 0xd0].includes(c)) p += 1;
-            else if (s === 0xff && p + 1 < end) p += 2 + bytes[p + 1];
-            else p++;
+            while (p<end && (bytes[p]&0x80)) p++; p++; if (p>=end) break;
+            let s = bytes[p]; if (s<0x80) s=rs; else { rs=s; p++; }
+            const c = s&0xf0;
+            if (c===0x90 && p+1<end) { if (bytes[p+1]>0) notes.push({ isRest:false, beats:1, midi:bytes[p], accent:bytes[p+1]>105 }); p+=2; }
+            else if ([0x80,0xa0,0xb0,0xe0].includes(c)) p+=2; else if ([0xc0,0xd0].includes(c)) p+=1;
+            else if (s===0xff && p+1<end) p+=2+bytes[p+1]; else p++;
           }
-          if (notes.length) break;
-          i = end;
+          if (notes.length) break; i = end;
         } else i++;
       }
-      const measures = [];
-      for (let k = 0; k < notes.length; k += 4) measures.push({ notes: notes.slice(k, k + 4) });
-      return { title, clef: 'treble', bpm: st.bpm, measures: measures.length ? measures : PRESETS.flauta.measures };
+      const measures = []; for (let k=0; k<notes.length; k+=4) measures.push({ notes:notes.slice(k,k+4) });
+      return { title, clef:'treble', bpm:st.bpm, measures:measures.length?measures:PRESETS.flauta.measures };
     }
 
-    function updateReadout() {
-      const tot = st.score?.measures?.length || 1;
-      document.getElementById('measureReadout').textContent = `${st.mIdx + 1} / ${tot}`;
-    }
+    function updateReadout() { document.getElementById('measureReadout').textContent = `${st.mIdx+1} / ${st.score?.measures?.length||1}`; }
 
-    function highlightOsmdMeasure() {
-      const box = document.getElementById('osmdContainer');
-      box.querySelectorAll('.osmd-measure-box').forEach((el) => el.remove());
-      if (!st.osmd?.graphic?.measureList?.[st.mIdx]?.[0]) return;
-      const m = st.osmd.graphic.measureList[st.mIdx][0];
-      const svg = box.querySelector('svg');
-      if (!svg || !m.PositionAndShape) return;
-      const pos = m.PositionAndShape.AbsolutePosition;
-      const size = m.PositionAndShape.Size;
-      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rect.setAttribute('class', 'osmd-measure-box');
-      rect.setAttribute('x', pos.x * 10);
-      rect.setAttribute('y', pos.y * 10);
-      rect.setAttribute('width', size.width * 10);
-      rect.setAttribute('height', size.height * 10);
-      rect.setAttribute('fill', 'rgba(37, 99, 235, 0.08)');
-      rect.setAttribute('stroke', '#2563eb');
-      rect.setAttribute('stroke-width', '2.5');
-      svg.appendChild(rect);
+    function highlightOsmdM() {
+      const box = document.getElementById('osmdContainer'); box.querySelectorAll('.osmd-m-box').forEach(e=>e.remove());
+      const m = st.osmd?.graphic?.measureList?.[st.mIdx]?.[0], svg = box.querySelector('svg');
+      if (!m?.PositionAndShape || !svg) return;
+      const r = document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('class','osmd-m-box');
+      r.setAttribute('x',m.PositionAndShape.AbsolutePosition.x*10); r.setAttribute('y',m.PositionAndShape.AbsolutePosition.y*10);
+      r.setAttribute('width',m.PositionAndShape.Size.width*10); r.setAttribute('height',m.PositionAndShape.Size.height*10);
+      r.setAttribute('fill','rgba(37,99,235,0.08)'); r.setAttribute('stroke','#2563eb'); r.setAttribute('stroke-width','2.5'); svg.appendChild(r);
     }
 
     function stepPlay() {
       if (!st.playing || !st.score?.measures?.length) return;
-      const spb = 60 / st.bpm;
-      const ms = st.score.measures;
-      const sM = st.loopA !== null ? Math.min(st.loopA, st.loopB ?? st.loopA) : 0;
-      const eM = st.loopA !== null ? Math.max(st.loopA, st.loopB ?? st.loopA) : ms.length - 1;
-      if (st.mIdx < sM || st.mIdx > eM) { st.mIdx = sM; st.eIdx = 0; }
-
-      const cur = ms[st.mIdx].notes;
-      const ev = cur[st.eIdx] || cur[0];
+      const spb = 60/st.bpm, ms = st.score.measures;
+      const sM = st.loopA!==null ? Math.min(st.loopA,st.loopB??st.loopA) : 0;
+      const eM = st.loopA!==null ? Math.max(st.loopA,st.loopB??st.loopA) : ms.length-1;
+      if (st.mIdx<sM || st.mIdx>eM) { st.mIdx=sM; st.eIdx=0; }
+      const cur = ms[st.mIdx].notes, ev = cur[st.eIdx] || cur[0];
       updateReadout();
-
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
-      else if (st.mode === 'osmd') highlightOsmdMeasure();
-
-      if (st.eIdx === 0) playMetronomeClick(true);
-      if (!ev.isRest && ev.midi != null) {
-        playAcousticNote(ev.midi + st.oct * 12, (ev.beats || 1) * spb, Boolean(ev.accent));
-      }
-      if (st.mic && st.wait && !ev.isRest && ev.midi != null) return;
+      if (st.mode==='vector') renderVector(); else if (st.mode==='raster') drawOverlay(); else if (st.mode==='osmd') highlightOsmdM();
+      if (st.eIdx===0) playClick(true);
+      if (!ev.isRest && ev.midi!=null) playNote(ev.midi + st.oct*12, (ev.beats||1)*spb, Boolean(ev.accent));
+      if (st.mic && st.wait && !ev.isRest && ev.midi!=null) return;
 
       st.timer = setTimeout(() => {
         st.eIdx++;
-        if (st.mode === 'osmd' && st.osmd?.cursor && !ev.isRest) {
-          try { st.osmd.cursor.next(); } catch (e) {}
-        }
+        if (st.mode==='osmd' && st.osmd?.cursor && !ev.isRest) { try { st.osmd.cursor.next(); } catch(e){} }
         if (st.eIdx >= cur.length) {
-          st.eIdx = 0;
-          st.mIdx++;
+          st.eIdx = 0; st.mIdx++;
           if (st.mIdx > eM) {
-            if (st.loopA !== null) {
-              st.mIdx = sM;
-              if (st.mode === 'osmd' && st.osmd?.cursor) { try { st.osmd.cursor.reset(); } catch (e) {} }
-            } else { stop(); return; }
+            if (st.loopA!==null) { st.mIdx=sM; if (st.mode==='osmd'&&st.osmd?.cursor) { try{st.osmd.cursor.reset();}catch(e){} } }
+            else { stop(); return; }
           }
         }
         stepPlay();
-      }, Math.max(120, (ev.beats || 1) * spb * 1000));
+      }, Math.max(120, (ev.beats||1)*spb*1000));
     }
 
     function stop() {
-      st.playing = false;
-      clearTimeout(st.timer);
-      document.getElementById('playPauseBtn').textContent = '▶';
-      st.mIdx = st.loopA !== null ? Math.min(st.loopA, st.loopB ?? st.loopA) : 0;
-      st.eIdx = 0;
-      st.lastSys = -1;
-      if (st.mode === 'osmd' && st.osmd?.cursor) {
-        try { st.osmd.cursor.reset(); } catch (e) {}
-        document.getElementById('osmdContainer').querySelectorAll('.osmd-measure-box').forEach((el) => el.remove());
-      }
-      updateReadout();
-      if (st.mode === 'vector') renderVector();
-      else if (st.mode === 'raster') drawOverlay();
+      st.playing = false; clearTimeout(st.timer); document.getElementById('playPauseBtn').textContent = '▶';
+      st.mIdx = st.loopA!==null ? Math.min(st.loopA,st.loopB??st.loopA) : 0; st.eIdx = 0; st.lastSys = -1;
+      if (st.mode==='osmd' && st.osmd?.cursor) { try{st.osmd.cursor.reset();}catch(e){} document.getElementById('osmdContainer').querySelectorAll('.osmd-m-box').forEach(e=>e.remove()); }
+      updateReadout(); if (st.mode==='vector') renderVector(); else if (st.mode==='raster') drawOverlay();
     }
 
     document.getElementById('playPauseBtn').onclick = async () => {
-      if (st.playing) {
-        st.playing = false;
-        clearTimeout(st.timer);
-        document.getElementById('playPauseBtn').textContent = '▶';
-      } else {
-        await loadSoundFontInstrument(instSelect.value);
-        st.playing = true;
-        document.getElementById('playPauseBtn').textContent = '⏸';
-        stepPlay();
-      }
+      if (st.playing) { st.playing=false; clearTimeout(st.timer); document.getElementById('playPauseBtn').textContent='▶'; }
+      else { await loadSF(instSelect.value); st.playing=true; document.getElementById('playPauseBtn').textContent='⏸'; stepPlay(); }
     };
     document.getElementById('stopBtn').onclick = stop;
-    document.getElementById('metroBtn').onclick = (e) => { st.metro = !st.metro; e.currentTarget.classList.toggle('active', st.metro); };
-    document.getElementById('bpmDown').onclick = () => { st.bpm = Math.max(40, st.bpm - 4); document.getElementById('bpmVal').textContent = st.bpm; };
-    document.getElementById('bpmUp').onclick = () => { st.bpm = Math.min(240, st.bpm + 4); document.getElementById('bpmVal').textContent = st.bpm; };
-    document.getElementById('presetSelect').onchange = (e) => loadPreset(e.target.value);
-
-    ['clefSelect', 'keySigSelect', 'timeSigSelect'].forEach((id) => {
+    document.getElementById('metroBtn').onclick = e => { st.metro=!st.metro; e.currentTarget.classList.toggle('active',st.metro); };
+    document.getElementById('bpmDown').onclick = () => { st.bpm=Math.max(40,st.bpm-4); document.getElementById('bpmVal').textContent=st.bpm; };
+    document.getElementById('bpmUp').onclick = () => { st.bpm=Math.min(240,st.bpm+4); document.getElementById('bpmVal').textContent=st.bpm; };
+    document.getElementById('presetSelect').onchange = e => loadPreset(e.target.value);
+    ['clefSelect','keySigSelect','timeSigSelect'].forEach(id => {
       document.getElementById(id).onchange = () => {
-        if (st.mode === 'raster') analyzeRasterScore(document.getElementById('pageCanvas'));
-        else if (st.mode === 'vector' && id === 'clefSelect' && st.score) {
-          st.score.clef = document.getElementById('clefSelect').value;
-          renderVector();
-        }
+        if (st.mode==='raster') analyzeRaster(document.getElementById('pageCanvas'));
+        else if (st.mode==='vector' && id==='clefSelect' && st.score) { st.score.clef=document.getElementById('clefSelect').value; renderVector(); }
       };
     });
+    document.querySelectorAll('#octaveGroup button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#octaveGroup button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      st.oct = +b.dataset.oct; if (st.mode==='raster') analyzeRaster(document.getElementById('pageCanvas')); else if (st.mode==='vector') renderVector();
+    });
+    document.getElementById('prevPageBtn').onclick = () => { if (st.page>1) renderPdf(--st.page); };
+    document.getElementById('nextPageBtn').onclick = () => { if (st.page<st.pages) renderPdf(++st.page); };
 
-    document.querySelectorAll('#octaveGroup button').forEach((b) => (b.onclick = () => {
-      document.querySelectorAll('#octaveGroup button').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      st.oct = +b.dataset.oct;
-      if (st.mode === 'raster') analyzeRasterScore(document.getElementById('pageCanvas'));
-      else if (st.mode === 'vector') renderVector();
-    }));
-
-    document.getElementById('prevPageBtn').onclick = () => { if (st.page > 1) renderPdf(--st.page); };
-    document.getElementById('nextPageBtn').onclick = () => { if (st.page < st.pages) renderPdf(++st.page); };
-
-    /* 12. Evaluación por Micrófono */
     document.getElementById('micBtn').onclick = async () => {
       const btn = document.getElementById('micBtn'), ban = document.getElementById('micBanner');
-      if (st.mic) {
-        st.mic = false;
-        st.stream?.getTracks().forEach((t) => t.stop());
-        btn.classList.remove('mic-on');
-        ban.classList.remove('visible');
-        return;
-      }
+      if (st.mic) { st.mic=false; st.stream?.getTracks().forEach(t=>t.stop()); btn.classList.remove('mic-on'); ban.classList.remove('visible'); return; }
       try {
-        ensureAudioContext();
-        st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        st.analyser = st.ctx.createAnalyser();
-        st.analyser.fftSize = 2048;
-        st.ctx.createMediaStreamSource(st.stream).connect(st.analyser);
-        st.mic = true;
-        st.hits = st.misses = 0;
-        btn.classList.add('mic-on');
-        ban.classList.add('visible');
-        micLoop();
-      } catch (e) {
-        alert('Activa el permiso de micrófono en Chrome.');
-      }
+        ensureAudio(); st.stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        st.analyser = st.ctx.createAnalyser(); st.analyser.fftSize = 2048; st.ctx.createMediaStreamSource(st.stream).connect(st.analyser);
+        st.mic = true; st.hits = st.misses = 0; btn.classList.add('mic-on'); ban.classList.add('visible'); micLoop();
+      } catch(e) { alert('Activa el permiso de micrófono en Chrome.'); }
     };
-    document.getElementById('micModeToggle').onclick = (e) => {
-      st.wait = !st.wait;
-      e.currentTarget.textContent = st.wait ? 'Modo: Espera' : 'Modo: Evaluación';
-    };
+    document.getElementById('micModeToggle').onclick = e => { st.wait=!st.wait; e.currentTarget.textContent = st.wait?'Modo: Espera':'Modo: Evaluación'; };
 
     function micLoop() {
       if (!st.mic || !st.analyser) return;
-      const b = new Float32Array(st.analyser.fftSize);
-      st.analyser.getFloatTimeDomainData(b);
-      let rms = 0;
-      for (let i = 0; i < b.length; i++) rms += b[i] * b[i];
-      rms = Math.sqrt(rms / b.length);
+      const b = new Float32Array(st.analyser.fftSize); st.analyser.getFloatTimeDomainData(b);
+      let rms = 0; for (let i=0; i<b.length; i++) rms += b[i]*b[i]; rms = Math.sqrt(rms/b.length);
       if (rms >= 0.015) {
-        let off = -1, best = 0, minP = Math.floor(st.ctx.sampleRate / 2000), maxP = Math.floor(st.ctx.sampleRate / 65);
-        for (let o = minP; o <= maxP; o++) {
-          let c = 0;
-          for (let i = 0; i < b.length - o; i++) c += b[i] * b[i + o];
-          if (c > best) { best = c; off = o; }
-        }
+        let off = -1, best = 0, minP = Math.floor(st.ctx.sampleRate/2000), maxP = Math.floor(st.ctx.sampleRate/65);
+        for (let o=minP; o<=maxP; o++) { let c=0; for (let i=0; i<b.length-o; i++) c+=b[i]*b[i+o]; if (c>best) { best=c; off=o; } }
         if (off > 0) {
-          const f = st.ctx.sampleRate / off, m = Math.round(69 + 12 * Math.log2(f / 440));
-          const names = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
-          document.getElementById('micDetectedNote').textContent = `${names[m % 12]}${Math.floor(m / 12) - 1} (${Math.round(f)} Hz)`;
+          const f = st.ctx.sampleRate/off, m = Math.round(69 + 12*Math.log2(f/440));
+          const names = ['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+          document.getElementById('micDetectedNote').textContent = `${names[m%12]}${Math.floor(m/12)-1} (${Math.round(f)} Hz)`;
           if (st.playing && st.score) {
             const ms = st.score.measures, ev = ms[st.mIdx]?.notes?.[st.eIdx];
-            if (ev && !ev.isRest && ev.midi != null) {
-              const tgt = ev.midi + st.oct * 12;
-              if ((m % 12) === (tgt % 12)) {
-                ev.st = 'hit';
-                st.hits++;
-                if (st.wait) {
-                  st.eIdx++;
-                  if (st.eIdx >= ms[st.mIdx].notes.length) { st.eIdx = 0; st.mIdx = (st.mIdx + 1) % ms.length; }
-                  stepPlay();
-                }
-              } else {
-                ev.st = 'miss';
-                st.misses++;
-              }
+            if (ev && !ev.isRest && ev.midi!=null) {
+              const tgt = ev.midi + st.oct*12;
+              if ((m%12)===(tgt%12)) {
+                ev.st='hit'; st.hits++;
+                if (st.wait) { st.eIdx++; if (st.eIdx>=ms[st.mIdx].notes.length) { st.eIdx=0; st.mIdx=(st.mIdx+1)%ms.length; } stepPlay(); }
+              } else { ev.st='miss'; st.misses++; }
               document.getElementById('micScoreStats').textContent = `Aciertos: ${st.hits} | Errores: ${st.misses}`;
             }
           }
@@ -1374,7 +820,7 @@
       requestAnimationFrame(micLoop);
     }
 
-    refreshLibraryUI();
+    refreshLib();
     loadPreset('flauta');
   </script>
 </body>

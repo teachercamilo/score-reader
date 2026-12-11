@@ -1,4 +1,4 @@
-const CACHE_NAME = 'score-reader-v7-soundfont-cache-v1';
+const CACHE_NAME = 'score-reader-v9-definitive-cache-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,21 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin === self.location.origin && reqUrl.pathname.endsWith('index.html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./index.html', clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -44,13 +59,13 @@ self.addEventListener('fetch', (event) => {
           if (
             res &&
             res.status === 200 &&
-            (event.request.url.startsWith(self.location.origin) ||
-              event.request.url.includes('cdn.jsdelivr.net') ||
-              event.request.url.includes('cdnjs.cloudflare.com') ||
-              event.request.url.includes('gleitz.github.io'))
+            (reqUrl.origin === self.location.origin ||
+              reqUrl.hostname.includes('jsdelivr.net') ||
+              reqUrl.hostname.includes('cdnjs.cloudflare.com') ||
+              reqUrl.hostname.includes('gleitz.github.io'))
           ) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
           }
           return res;
         })
